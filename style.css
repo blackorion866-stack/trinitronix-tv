@@ -18,7 +18,7 @@ body, html {
   width: 100vw;
   height: 100vh;
   padding: 14px;
-  background: linear-gradient(145deg, #23252b, #15161a);
+  background: #18191e;
   display: flex;
   gap: 14px;
 }
@@ -29,21 +29,24 @@ body, html {
   flex: 1;
   height: 100%;
   background: #05070e;
-  border-radius: 30px;
+  border-radius: 26px;
   border: 6px solid #101114;
-  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.95), 0 0 20px rgba(0, 0, 0, 0.8);
   overflow: hidden;
 }
 
+/* Lightweight Scanlines (Automatically disabled during gameplay for 60 FPS) */
 .crt-glass {
   pointer-events: none;
   position: absolute;
   inset: 0;
   z-index: 50;
-  background:
-    linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.34) 50%),
-    radial-gradient(circle, rgba(0,0,0,0) 66%, rgba(0,0,0,0.72) 100%);
-  background-size: 100% 4px, 100% 100%;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 0, 0, 0.24) 3px,
+    rgba(0, 0, 0, 0.24) 4px
+  );
 }
 
 #tv-static {
@@ -54,12 +57,17 @@ body, html {
   height: 100%;
   opacity: 0.14;
   z-index: 2;
-  transition: opacity 0.1s;
 }
 
 #tv-static.zap-snow {
   opacity: 0.92;
   z-index: 35;
+}
+
+/* Zero-Overhead Gaming Mode: Hides overlays so WebGL runs at native speed */
+.crt-tube.gaming-mode .crt-glass,
+.crt-tube.gaming-mode #tv-static {
+  display: none !important;
 }
 
 /* Top-Right Phosphor Green OSD Bug */
@@ -70,7 +78,7 @@ body, html {
   z-index: 40;
   text-align: right;
   pointer-events: none;
-  text-shadow: 0 0 10px rgba(57, 255, 20, 0.9), 2px 2px #000;
+  text-shadow: 2px 2px #000;
 }
 
 .osd-brand {
@@ -289,7 +297,6 @@ body, html {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.8);
   overflow-y: auto;
   z-index: 30;
 }
