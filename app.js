@@ -89,7 +89,7 @@ const TV_CHANNELS = [
   { num: '12', name: 'SCI-FI CHANNEL', cat: 'ACTION', query: 'title:("Sci-Fi Channel") AND (bumpers OR promos) AND (1998 OR 1999 OR 2000)' },
   { num: '13', name: 'VH1', cat: 'MUSIC', query: 'title:(VH1) AND ("Pop Up Video" OR commercials) AND (1999 OR 2000)' },
   { num: '14', name: 'ESPN SPORTSCENTER', cat: 'ADS', query: 'title:(SportsCenter) AND (1998 OR 1999 OR 2000) AND ESPN' },
-  { num: '15', name: '90S GAME PROMOS', cat: 'ADS', query: 'title:(Nintendo OR PlayStation OR Sega) AND (commercials OR VHS) AND (1998 OR 1999 OR 2000)' },
+    { num: '15', name: '90S GAME PROMOS', cat: 'ADS', query: '(Nintendo OR PlayStation OR Sega OR E3) AND (commercials OR VHS OR promo) AND (1998 OR 1999 OR 2000)' },
   { num: '16', name: '90S/00S TV ADS', cat: 'ADS', query: 'title:(commercials) AND (1998 OR 1999 OR 2000) AND VHS' }
 ];
 
