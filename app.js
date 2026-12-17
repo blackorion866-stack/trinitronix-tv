@@ -60,30 +60,17 @@ function setStaticSound(active) {
   staticGain.gain.setTargetAtTime(active ? 0.06 : 0, audioCtx.currentTime, 0.02);
 }
 
-function triggerChannelZap() {
-  staticCanvas.classList.add('full-snow');
-  if (staticSoundEnabled) {
-    initStaticAudio();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    staticGain.gain.setTargetAtTime(0.09, audioCtx.currentTime, 0.01);
-  }
+function playChannelFlipStatic() {
+  if (!staticSoundEnabled) return;
+  initStaticAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  staticGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.01);
   setTimeout(() => {
-    if (document.getElementById('surf-stage').style.display !== 'flex') {
-      staticCanvas.classList.remove('full-snow');
-      if (staticGain && audioCtx) staticGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
+    if (document.getElementById('surf-view').style.display !== 'flex') {
+      staticGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
     }
-  }, 320);
+  }, 180);
 }
-
-let dockTimer = null;
-const dock = document.getElementById('osd-dock');
-window.addEventListener('mousemove', () => {
-  dock.classList.remove('faded');
-  clearTimeout(dockTimer);
-  if (document.getElementById('player-stage').style.display === 'block') {
-    dockTimer = setTimeout(() => dock.classList.add('faded'), 3000);
-  }
-});
 let biosFile = null;
 let activeGame = null;
 let currentMode = 'GAME';
@@ -92,29 +79,29 @@ let tvChannelIndex = 0;
 let editingGame = null;
 
 const RETRO_TV_CHANNELS = [
-  { name: 'TOONAMI MIDNIGHT RUN', tag: 'CH 02 • TOONAMI', query: 'toonami broadcast' },
-  { name: 'CARTOON NETWORK (98-04)', tag: 'CH 03 • CN', query: '"cartoon network" broadcast 1999 OR 2001 OR 2003' },
-  { name: 'ADULT SWIM BLOCK (01-06)', tag: 'CH 04 • [AS]', query: '"adult swim" 2001 OR 2003 OR 2005 broadcast' },
-  { name: 'THE WEATHER CHANNEL', tag: 'CH 05 • TWC', query: '"weather channel" 1998 OR 2000 OR 2003' },
-  { name: 'NICKELODEON & SNICK', tag: 'CH 06 • NICK', query: 'nickelodeon 1998 OR 2001 OR 2003 broadcast' },
-  { name: 'MTV TRL & LATE NIGHT', tag: 'CH 07 • MTV', query: 'mtv 1999 OR 2001 OR 2004 broadcast' },
-  { name: 'FOX KIDS SATURDAY', tag: 'CH 08 • FOX KIDS', query: '"fox kids" 1998 OR 2000 OR 2001' },
-  { name: 'KIDS WB AFTERNOON', tag: 'CH 09 • KIDS WB', query: '"kids wb" 2000 OR 2002 OR 2004' },
-  { name: 'DISNEY CHANNEL ZOOG', tag: 'CH 10 • DISNEY', query: '"disney channel" 1999 OR 2001 OR 2003 broadcast' },
-  { name: 'TECHTV / G4 X-PLAY', tag: 'CH 11 • G4/TECHTV', query: 'techtv OR "g4tv" 2002 OR 2004 OR 2005' },
+  { name: 'TOONAMI MIDNIGHT RUN (99-03)', tag: 'CH 02 • TOONAMI', query: 'toonami broadcast' },
+  { name: 'CARTOON NETWORK (1998-2004)', tag: 'CH 03 • CN', query: '"cartoon network" broadcast 1999 OR 2001 OR 2003' },
+  { name: 'ADULT SWIM ACTION / COMEDY (01-06)', tag: 'CH 04 • [AS]', query: '"adult swim" 2001 OR 2003 OR 2005 broadcast' },
+  { name: 'THE WEATHER CHANNEL (98-04)', tag: 'CH 05 • TWC', query: '"weather channel" 1998 OR 2000 OR 2003' },
+  { name: 'NICKELODEON & SNICK (97-04)', tag: 'CH 06 • NICK', query: 'nickelodeon 1998 OR 2001 OR 2003 broadcast' },
+  { name: 'MTV TRL & LATE NIGHT (98-05)', tag: 'CH 07 • MTV', query: 'mtv 1999 OR 2001 OR 2004 broadcast' },
+  { name: 'FOX KIDS SATURDAY MORNING (97-02)', tag: 'CH 08 • FOX KIDS', query: '"fox kids" 1998 OR 2000 OR 2001' },
+  { name: 'KIDS WB AFTERNOON BLOCK (99-05)', tag: 'CH 09 • KIDS WB', query: '"kids wb" 2000 OR 2002 OR 2004' },
+  { name: 'DISNEY CHANNEL ZOOG ERA (98-04)', tag: 'CH 10 • DISNEY', query: '"disney channel" 1999 OR 2001 OR 2003 broadcast' },
+  { name: 'TECHTV / G4 X-PLAY & SCREENSAVERS', tag: 'CH 11 • G4/TECHTV', query: 'techtv OR "g4tv" 2002 OR 2004 OR 2005' },
   { name: 'COMEDY CENTRAL (99-05)', tag: 'CH 12 • COMEDY', query: '"comedy central" 1999 OR 2002 OR 2004 broadcast' },
   { name: 'SCI-FI CHANNEL (98-05)', tag: 'CH 13 • SCI-FI', query: '"sci-fi channel" OR "scifi channel" 1999 OR 2003' },
-  { name: 'VH1 MUSIC & RETRO', tag: 'CH 14 • VH1', query: 'vh1 2000 OR 2002 OR 2004 broadcast' },
-  { name: 'ESPN SPORTSCENTER', tag: 'CH 15 • ESPN', query: 'espn sportscenter 1999 OR 2002 OR 2004' },
-  { name: 'JETIX / TOON DISNEY', tag: 'CH 16 • JETIX', query: '"toon disney" OR jetix 2003 OR 2004 OR 2005' },
-  { name: 'THE WB / UPN PRIME', tag: 'CH 17 • THE WB', query: '"the wb" OR upn 1999 OR 2001 OR 2003 broadcast' },
-  { name: 'PBS KIDS AFTERSCHOOL', tag: 'CH 18 • PBS', query: '"pbs kids" 1998 OR 2000 OR 2003 broadcast' },
-  { name: 'SPIKE TV / TNN', tag: 'CH 19 • SPIKE', query: '"spike tv" OR tnn 2001 OR 2003 OR 2005' },
-  { name: 'E3 & GAMING PROMOS', tag: 'CH 20 • GAME TV', query: 'e3 OR nintendo OR playstation 1999 OR 2002 OR 2004 vhs' },
-  { name: '90S/00S COMMERCIALS', tag: 'CH 21 • RETRO ADS', query: 'commercials 1998 OR 2001 OR 2004 vhs compilation' }
+  { name: 'VH1 I LOVE THE 80S / MUSIC (00-05)', tag: 'CH 14 • VH1', query: 'vh1 2000 OR 2002 OR 2004 broadcast' },
+  { name: 'ESPN SPORTSCENTER (98-05)', tag: 'CH 15 • ESPN', query: 'espn sportscenter 1999 OR 2002 OR 2004' },
+  { name: 'JETIX / TOON DISNEY (02-06)', tag: 'CH 16 • JETIX', query: '"toon disney" OR jetix 2003 OR 2004 OR 2005' },
+  { name: 'UPN / WB PRIME TIME (98-05)', tag: 'CH 17 • THE WB', query: '"the wb" OR upn 1999 OR 2001 OR 2003 broadcast' },
+  { name: 'PBS KIDS / AFTERSCHOOL (97-04)', tag: 'CH 18 • PBS', query: '"pbs kids" 1998 OR 2000 OR 2003 broadcast' },
+  { name: 'SPIKE TV / TNN (00-06)', tag: 'CH 19 • SPIKE', query: '"spike tv" OR tnn 2001 OR 2003 OR 2005' },
+  { name: 'E3 & VIDEO GAME PROMOS (98-05)', tag: 'CH 20 • GAME TV', query: 'e3 OR nintendo OR playstation 1999 OR 2002 OR 2004 vhs' },
+  { name: 'LATE NIGHT COMMERCIALS (97-05)', tag: 'CH 21 • RETRO ADS', query: 'commercials 1998 OR 2001 OR 2004 vhs compilation' }
 ];
 
-const LIBRETRO_REPOS = {
+const LIBRETRO_SYSTEMS = {
   gb: 'Nintendo_-_Game_Boy',
   gbc: 'Nintendo_-_Game_Boy_Color',
   gba: 'Nintendo_-_Game_Boy_Advance',
@@ -166,7 +153,7 @@ function testImageUrl(url) {
 }
 
 async function fetchBoxArt(fileName, core) {
-  const repo = LIBRETRO_REPOS[core] || LIBRETRO_REPOS.snes;
+  const repo = LIBRETRO_SYSTEMS[core] || LIBRETRO_SYSTEMS.snes;
   const baseName = cleanTitle(fileName);
   const noRegion = baseName.replace(/\(.*?\)/g, '').trim();
   const safeBase = baseName.replace(/[&*/:`<>?\\|]/g, '_');
@@ -183,14 +170,14 @@ async function fetchBoxArt(fileName, core) {
   ];
 
   for (const url of candidates) {
-    const ok = await testImageUrl(url);
-    if (ok) return ok;
+    const validUrl = await testImageUrl(url);
+    if (validUrl) return validUrl;
   }
   return null;
 }
 function openLibraryDB() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('Trinitronix_DB', 1);
+    const req = indexedDB.open('CRT_TV_Library', 1);
     req.onupgradeneeded = (e) => {
       const db = e.target.result;
       if (!db.objectStoreNames.contains('games')) {
@@ -234,7 +221,6 @@ function openGameModal(game) {
   document.getElementById('modal-game-title').textContent = cleanTitle(game.name);
   document.getElementById('modal-core').value = game.customCore || 'auto';
   document.getElementById('modal-shader').value = game.customShader || 'global';
-  document.getElementById('modal-art-url').value = game.boxArt || '';
   document.getElementById('modal-cheats').value = game.cheats || '';
   document.getElementById('game-modal').style.display = 'flex';
 }
@@ -243,73 +229,84 @@ document.getElementById('btn-close-modal').onclick = () => {
   document.getElementById('game-modal').style.display = 'none';
 };
 
-document.getElementById('btn-refetch-art').onclick = async () => {
-  if (!editingGame) return;
-  const c = editingGame.customCore && editingGame.customCore !== 'auto' ? editingGame.customCore : editingGame.core;
-  document.getElementById('modal-art-url').value = 'SEARCHING...';
-  const art = await fetchBoxArt(editingGame.name, c);
-  document.getElementById('modal-art-url').value = art || '';
-  editingGame.boxArt = art;
-  await saveGame(editingGame);
-  renderGuide();
-};
-
 document.getElementById('btn-save-modal').onclick = async () => {
   if (!editingGame) return;
   editingGame.customCore = document.getElementById('modal-core').value;
   editingGame.customShader = document.getElementById('modal-shader').value;
-  editingGame.boxArt = document.getElementById('modal-art-url').value.trim() || null;
   editingGame.cheats = document.getElementById('modal-cheats').value;
   await saveGame(editingGame);
   document.getElementById('game-modal').style.display = 'none';
-  renderGuide();
-  launchGameChannel(editingGame);
+  renderChannels();
+  launchChannel(editingGame);
 };
-async function renderGuide() {
+
+const refetchBtn = document.getElementById('btn-refetch-art');
+if (refetchBtn) {
+  refetchBtn.onclick = async () => {
+    if (!editingGame) return;
+    const coreToFetch = editingGame.customCore && editingGame.customCore !== 'auto'
+      ? editingGame.customCore
+      : editingGame.core;
+    document.getElementById('status-left').textContent = 'SEARCHING BOX ART...';
+    editingGame.boxArt = await fetchBoxArt(editingGame.name, coreToFetch);
+    await saveGame(editingGame);
+    renderChannels();
+    document.getElementById('status-left').textContent = editingGame.boxArt ? 'BOX ART UPDATED!' : 'NO BOX ART FOUND';
+  };
+}
+async function renderChannels() {
   const grid = document.getElementById('channel-grid');
-  const sub = document.getElementById('guide-subtitle');
+  const prompt = document.getElementById('osd-prompt');
   grid.innerHTML = '';
 
   const games = await getAllGames();
   if (games.length === 0) {
-    sub.textContent = 'NO CARTRIDGES LOADED — CLICK [+ LOAD ROMS] ON DOCK';
+    prompt.textContent = '> NO SIGNAL — PRESS [+ LOAD ROMS] TO ADD GAMES';
     return;
   }
 
-  sub.textContent = `${games.length} CHANNELS TUNED — CLICK COVER TO PLAY`;
+  prompt.textContent = `> SELECT GAME CHANNEL (${games.length} TUNED):`;
 
   games.forEach((game, index) => {
     const chNum = String(index + 1).padStart(2, '0');
     const card = document.createElement('div');
     card.className = 'channel-card';
 
-    const btns = document.createElement('div');
-    btns.className = 'card-btns';
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
 
-    const opt = document.createElement('button');
-    opt.className = 'mini-btn';
-    opt.textContent = '⋮';
-    opt.onclick = (e) => { e.stopPropagation(); openGameModal(game); };
+    const optBtn = document.createElement('button');
+    optBtn.className = 'card-mini-btn';
+    optBtn.textContent = '⋮';
+    optBtn.title = 'Cheats & Settings';
+    optBtn.onclick = (e) => {
+      e.stopPropagation();
+      openGameModal(game);
+    };
 
-    const del = document.createElement('button');
-    del.className = 'mini-btn del';
-    del.textContent = 'DEL';
-    del.onclick = async (e) => { e.stopPropagation(); await deleteGame(game.name); renderGuide(); };
+    const delBtn = document.createElement('button');
+    delBtn.className = 'card-mini-btn del';
+    delBtn.textContent = 'DEL';
+    delBtn.onclick = async (e) => {
+      e.stopPropagation();
+      await deleteGame(game.name);
+      renderChannels();
+    };
 
-    btns.append(opt, del);
+    actions.append(optBtn, delBtn);
 
-    const num = document.createElement('div');
-    num.className = 'ch-num';
-    num.textContent = `CH ${chNum}`;
+    const chLabel = document.createElement('div');
+    chLabel.className = 'ch-number';
+    chLabel.textContent = `CH ${chNum}`;
 
-    const art = document.createElement('div');
-    art.className = 'art-box';
+    const artBox = document.createElement('div');
+    artBox.className = 'art-box';
     if (game.boxArt) {
       const img = document.createElement('img');
       img.src = game.boxArt;
-      art.appendChild(img);
+      artBox.appendChild(img);
     } else {
-      art.innerHTML = `<div class="no-art">NO ART<br>[${game.core.toUpperCase()}]</div>`;
+      artBox.innerHTML = `<div class="no-signal">NO ART<br>[${game.core.toUpperCase()}]</div>`;
     }
 
     const title = document.createElement('div');
@@ -320,123 +317,150 @@ async function renderGuide() {
     sys.className = 'ch-sys';
     sys.textContent = `[${(game.customCore && game.customCore !== 'auto' ? game.customCore : game.core).toUpperCase()}]`;
 
-    card.append(btns, num, art, title, sys);
-    card.onclick = () => launchGameChannel(game, chNum);
+    card.append(actions, chLabel, artBox, title, sys);
+    card.onclick = () => launchChannel(game, chNum);
     grid.appendChild(card);
   });
 }
 
-function clearStages() {
-  document.getElementById('guide-stage').style.display = 'none';
-  document.getElementById('surf-stage').style.display = 'none';
-  document.getElementById('player-stage').style.display = 'none';
-  document.getElementById('player-stage').innerHTML = '';
-  staticCanvas.classList.remove('full-snow');
+function hideAllViews() {
+  document.getElementById('library-view').style.display = 'none';
+  document.getElementById('surf-view').style.display = 'none';
+  document.getElementById('player-view').style.display = 'none';
+  document.getElementById('player-frame').innerHTML = '';
+  staticCanvas.classList.remove('bright-static');
   setStaticSound(false);
 }
 
-function showGuide() {
-  currentMode = 'GAME';
-  const mBtn = document.getElementById('btn-mode');
-  mBtn.textContent = 'MODE: GAME';
-  mBtn.classList.remove('tv-on');
-  clearStages();
-  document.getElementById('guide-stage').style.display = 'flex';
-  document.getElementById('osd-ch').textContent = 'VIDEO-1';
-  document.getElementById('osd-mode').textContent = 'GAME DECK';
-  dock.classList.remove('faded');
-  renderGuide();
+function showChannelMenu() {
+  if (currentMode === 'TV') {
+    tuneLiveTV(tvChannelIndex);
+    return;
+  }
+  hideAllViews();
+  document.getElementById('library-view').style.display = 'block';
+  document.getElementById('osd-channel').textContent = 'VIDEO-1';
+  document.getElementById('status-left').textContent = 'GUIDE ► SELECT A CHANNEL';
+  document.getElementById('status-right').textContent = '[ESC] GUIDE • [UP/DOWN] SURF CHANNELS';
+  renderChannels();
 }
 
 async function showStaticSurf() {
-  clearStages();
-  staticCanvas.classList.add('full-snow');
+  hideAllViews();
+  staticCanvas.classList.add('bright-static');
   setStaticSound(true);
-  document.getElementById('surf-stage').style.display = 'flex';
-  await updateSurf(0);
+  document.getElementById('surf-view').style.display = 'flex';
+  await updateSurfChannel(0);
 }
 
-async function updateSurf(delta) {
+async function updateSurfChannel(delta) {
   const list = currentMode === 'TV' ? RETRO_TV_CHANNELS : await getAllGames();
-  if (!list.length) {
-    document.getElementById('surf-ch').textContent = 'CH --';
+  if (list.length === 0) {
+    document.getElementById('surf-ch-num').textContent = 'CH --';
+    document.getElementById('surf-sys').textContent = '[NO SIGNAL]';
     document.getElementById('surf-title').textContent = 'NO CHANNELS TUNED';
-    document.getElementById('surf-art').innerHTML = '';
+    if (document.getElementById('surf-art')) document.getElementById('surf-art').innerHTML = '';
     return;
   }
+
   surfIndex = (surfIndex + delta + list.length) % list.length;
   const item = list.at(surfIndex);
+
   if (currentMode === 'TV') {
-    document.getElementById('osd-ch').textContent = item.tag;
-    document.getElementById('surf-ch').textContent = item.tag;
+    document.getElementById('osd-channel').textContent = item.tag;
+    document.getElementById('surf-ch-num').textContent = item.tag;
+    document.getElementById('surf-sys').textContent = '[LIVE BROADCAST]';
     document.getElementById('surf-title').textContent = item.name;
-    document.getElementById('surf-art').innerHTML = `<div class="no-art">LIVE SIGNAL<br>${item.tag}</div>`;
-  } else {
-    const chNum = String(surfIndex + 1).padStart(2, '0');
-    document.getElementById('osd-ch').textContent = `CH ${chNum}`;
-    document.getElementById('surf-ch').textContent = `CH ${chNum}`;
-    document.getElementById('surf-title').textContent = cleanTitle(item.name);
+    if (document.getElementById('surf-art')) {
+      document.getElementById('surf-art').innerHTML = `<div class="no-signal">ON AIR<br>${item.tag}</div>`;
+    }
+    return;
+  }
+
+  const chNum = String(surfIndex + 1).padStart(2, '0');
+  document.getElementById('osd-channel').textContent = `CH ${chNum}`;
+  document.getElementById('surf-ch-num').textContent = `CH ${chNum}`;
+  document.getElementById('surf-sys').textContent = `[${item.core.toUpperCase()}]`;
+  document.getElementById('surf-title').textContent = cleanTitle(item.name);
+  if (document.getElementById('surf-art')) {
     document.getElementById('surf-art').innerHTML = item.boxArt
       ? `<img src="${item.boxArt}">`
-      : `<div class="no-art">[${item.core.toUpperCase()}]</div>`;
+      : `<div class="no-signal">[${item.core.toUpperCase()}]</div>`;
   }
 }
 const tvCache = {};
-let bannerTimer = null;
+let bannerTimeout = null;
 
-function showShowBanner(tag, name, showTitle) {
-  let b = document.getElementById('tv-banner');
-  if (!b) {
-    b = document.createElement('div');
-    b.id = 'tv-banner';
-    document.getElementById('player-stage').appendChild(b);
+function showTVBanner(chTag, chName, showTitle) {
+  let banner = document.getElementById('tv-osd-banner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'tv-osd-banner';
+    banner.style.cssText = 'position:absolute;bottom:24px;left:24px;right:24px;background:rgba(8,22,74,0.92);border:2px solid #39ff14;padding:12px 18px;z-index:40;box-shadow:5px 5px 0 #000;pointer-events:none;transition:opacity 0.3s;';
+    document.getElementById('player-frame').appendChild(banner);
   }
-  b.innerHTML = `<div style="font-size:28px;color:#ffe600;">${tag} — ${name}</div><div style="font-size:21px;color:#00f0ff;">ON AIR: ${showTitle}</div>`;
-  b.style.opacity = '1';
-  clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => { if (b) b.style.opacity = '0'; }, 4200);
+  banner.innerHTML = `
+    <div style="font-size:28px;color:#ffe600;">${chTag} — ${chName}</div>
+    <div style="font-size:21px;color:#00f0ff;margin-top:2px;">NOW AIRING: ${showTitle}</div>
+  `;
+  banner.style.opacity = '1';
+  clearTimeout(bannerTimeout);
+  bannerTimeout = setTimeout(() => {
+    if (banner) banner.style.opacity = '0';
+  }, 4000);
 }
 
 async function tuneLiveTV(index) {
   tvChannelIndex = (index + RETRO_TV_CHANNELS.length) % RETRO_TV_CHANNELS.length;
   const ch = RETRO_TV_CHANNELS.at(tvChannelIndex);
 
-  clearStages();
-  triggerChannelZap();
+  hideAllViews();
+  playChannelFlipStatic();
 
-  const stage = document.getElementById('player-stage');
-  stage.style.display = 'block';
-  document.getElementById('osd-ch').textContent = ch.tag.split('•').at(0).trim();
-  document.getElementById('osd-mode').textContent = ch.name;
-  showShowBanner(ch.tag, ch.name, 'TUNING BROADCAST...');
+  document.getElementById('player-view').style.display = 'flex';
+  document.getElementById('osd-channel').textContent = ch.tag;
+  document.getElementById('status-left').textContent = `TUNING ► ${ch.name}...`;
+  document.getElementById('status-right').textContent = '[UP/DOWN] SCROLL CHANNELS • [ESC] GAME MODE';
+
+  const frame = document.getElementById('player-frame');
+  frame.style.position = 'relative';
+  frame.style.overflow = 'hidden';
+  showTVBanner(ch.tag, ch.name, 'TUNING SIGNAL...');
 
   const archiveHost = 'archive.' + 'org';
 
   if (!tvCache[ch.tag]) {
     try {
-      const q = `(${ch.query}) AND mediatype:movies AND (language:eng OR language:English) NOT language:spa NOT language:Spanish`;
-      const api = 'https://' + archiveHost + '/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=title&rows=25&output=json';
-      const res = await fetch(api);
+      const fullQuery = `(${ch.query}) AND mediatype:movies AND (language:eng OR language:English) NOT language:spa NOT language:Spanish`;
+      const apiUrl = 'https://' + archiveHost + '/advancedsearch.php?q=' +
+        encodeURIComponent(fullQuery) +
+        '&fl[]=identifier&fl[]=title&rows=25&output=json';
+      const res = await fetch(apiUrl);
       const data = await res.json();
-      if (data.response && data.response.docs) {
+      if (data.response && data.response.docs && data.response.docs.length > 0) {
         tvCache[ch.tag] = data.response.docs.filter(d => !/latino|español|castellano|subtitulado/i.test(d.title || ''));
       }
     } catch (e) {}
   }
 
   const docs = tvCache[ch.tag];
-  if (!docs || !docs.length) {
-    showShowBanner(ch.tag, ch.name, 'WEAK SIGNAL — TRYING NEXT...');
+  if (!docs || docs.length === 0) {
+    showTVBanner(ch.tag, ch.name, 'NO SIGNAL ON THIS FREQUENCY');
+    document.getElementById('status-left').textContent = 'NO SIGNAL ON THIS FREQUENCY';
     return;
   }
 
-  const pick = docs.at(Math.floor(Date.now() / 3600000) % docs.length);
-  const offset = Math.floor(Date.now() / 1000) % 1800;
-  showShowBanner(ch.tag, ch.name, pick.title || ch.name);
+  const hourIndex = Math.floor(Date.now() / 3600000) % docs.length;
+  const picked = docs.at(hourIndex);
+  const liveOffset = Math.floor(Date.now() / 1000) % 1800;
+  const titleText = picked.title || ch.name;
 
-  const url = 'https://' + archiveHost + '/embed/' + pick.identifier + '?autoplay=1&playlist=1&start=' + offset;
+  document.getElementById('status-left').textContent = `ON AIR ► ${ch.name}`;
+  showTVBanner(ch.tag, ch.name, titleText);
+
+  const embedUrl = 'https://' + archiveHost + '/embed/' + picked.identifier + '?autoplay=1&playlist=1&start=' + liveOffset;
   const iframe = document.createElement('iframe');
-  iframe.src = url;
+  iframe.src = embedUrl;
   iframe.allow = 'autoplay *; fullscreen *';
   iframe.style.cssText = 'width:100%;height:calc(100% + 90px);margin-top:-45px;border:none;';
   iframe.onload = () => {
@@ -445,106 +469,145 @@ async function tuneLiveTV(index) {
       try { iframe.contentWindow.postMessage('{"method":"play"}', '*'); } catch (e) {}
     }, 600);
   };
-  stage.prepend(iframe);
+  frame.prepend(iframe);
 }
 
-function launchGameChannel(gameObj, chNum = '01') {
+function launchChannel(gameObj, chNum = '01') {
   activeGame = gameObj;
-  clearStages();
-  triggerChannelZap();
+  hideAllViews();
 
   const globalCore = document.getElementById('core-select').value;
-  let core = gameObj.core === 'gbc' ? 'gb' : gameObj.core;
-  if (gameObj.customCore && gameObj.customCore !== 'auto') core = gameObj.customCore;
-  if (globalCore !== 'auto') core = globalCore;
+  let coreToUse = gameObj.core === 'gbc' ? 'gb' : gameObj.core;
+  if (gameObj.customCore && gameObj.customCore !== 'auto') coreToUse = gameObj.customCore;
+  if (globalCore !== 'auto') coreToUse = globalCore;
 
   const globalShader = document.getElementById('shader-select').value;
-  const shader = (gameObj.customShader && gameObj.customShader !== 'global') ? gameObj.customShader : globalShader;
+  const shaderToUse = (gameObj.customShader && gameObj.customShader !== 'global')
+    ? gameObj.customShader
+    : globalShader;
 
-  const cheats = (gameObj.cheats || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-    const p = l.split(':');
-    return p.length > 1 ? { desc: p.at(0).trim(), code: p.at(1).trim(), checked: true } : { desc: 'Cheat', code: p.at(0).trim(), checked: true };
-  });
+  const formattedCheats = (gameObj.cheats || '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => {
+      const parts = line.split(':');
+      return parts.length > 1
+        ? { desc: parts.at(0).trim(), code: parts.at(1).trim(), checked: true }
+        : { desc: 'Cheat', code: parts.at(0).trim(), checked: true };
+    });
 
-  const romUrl = URL.createObjectURL(new Blob([gameObj.data]));
+  const romBlob = new Blob([gameObj.data]);
+  const romUrl = URL.createObjectURL(romBlob);
   const biosUrl = biosFile ? URL.createObjectURL(biosFile) : '';
-  const cdnBase = 'https://' + 'cdn.' + 'emulatorjs.org/stable/data/';
+  const cdnHost = 'cdn.' + 'emulatorjs.org';
+  const cdnBase = 'https://' + cdnHost + '/stable/data/';
 
-  const stage = document.getElementById('player-stage');
-  stage.style.display = 'block';
-  document.getElementById('osd-ch').textContent = `CH ${chNum}`;
-  document.getElementById('osd-mode').textContent = `${core.toUpperCase()} • ${cleanTitle(gameObj.name)}`;
+  document.getElementById('player-view').style.display = 'flex';
+  document.getElementById('osd-channel').textContent = `CH ${chNum} • ${coreToUse.toUpperCase()}`;
+  document.getElementById('status-left').textContent = `PLAY ► ${cleanTitle(gameObj.name)}`;
 
   const iframe = document.createElement('iframe');
-  stage.appendChild(iframe);
+  document.getElementById('player-frame').appendChild(iframe);
 
   const doc = iframe.contentWindow.document;
   doc.open();
-  doc.write(`<!DOCTYPE html><html><head><style>body,html{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}</style></head><body><div id="game"></div><script>
-    window.EJS_player = '#game';
-    window.EJS_core = '${core}';
-    window.EJS_gameName = ${JSON.stringify(gameObj.name)};
-    window.EJS_gameUrl = '${romUrl}';
-    ${biosUrl ? `window.EJS_biosUrl = '${biosUrl}';` : ''}
-    ${cheats.length ? `window.EJS_cheats = ${JSON.stringify(cheats)};` : ''}
-    window.EJS_pathtodata = '${cdnBase}';
-    window.EJS_defaultOptions = { 'shader': '${shader}' };
-  <\/script><script src="${cdnBase}loader.js"><\/script></body></html>`);
+  doc.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }</style>
+    </head>
+    <body>
+      <div id="game"></div>
+      <script>
+        window.EJS_player = '#game';
+        window.EJS_core = '${coreToUse}';
+        window.EJS_gameName = ${JSON.stringify(gameObj.name)};
+        window.EJS_gameUrl = '${romUrl}';
+        ${biosUrl ? `window.EJS_biosUrl = '${biosUrl}';` : ''}
+        ${formattedCheats.length ? `window.EJS_cheats = ${JSON.stringify(formattedCheats)};` : ''}
+        window.EJS_pathtodata = '${cdnBase}';
+        window.EJS_defaultOptions = {
+          'shader': '${shaderToUse}'
+        };
+      <\/script>
+      <script src="${cdnBase}loader.js"><\/script>
+    </body>
+    </html>
+  `);
   doc.close();
 }
-document.getElementById('btn-mode').onclick = () => {
+document.getElementById('btn-mode-toggle').onclick = () => {
   currentMode = currentMode === 'GAME' ? 'TV' : 'GAME';
-  const btn = document.getElementById('btn-mode');
+  const btn = document.getElementById('btn-mode-toggle');
   btn.textContent = `MODE: ${currentMode}`;
-  btn.classList.toggle('tv-on', currentMode === 'TV');
-  if (currentMode === 'TV') tuneLiveTV(tvChannelIndex);
-  else showGuide();
+  btn.classList.toggle('tv-active', currentMode === 'TV');
+
+  if (currentMode === 'TV') {
+    tuneLiveTV(tvChannelIndex);
+  } else {
+    showChannelMenu();
+  }
 };
 
-document.getElementById('btn-ch-up').onclick = () => {
-  if (currentMode === 'TV') tuneLiveTV(tvChannelIndex - 1);
-  else if (document.getElementById('surf-stage').style.display === 'flex') updateSurf(-1);
-};
-
-document.getElementById('btn-ch-down').onclick = () => {
-  if (currentMode === 'TV') tuneLiveTV(tvChannelIndex + 1);
-  else if (document.getElementById('surf-stage').style.display === 'flex') updateSurf(1);
-};
-
-document.getElementById('btn-guide').onclick = showGuide;
-document.getElementById('btn-surf').onclick = showStaticSurf;
-
-document.getElementById('btn-sfx').onclick = () => {
+document.getElementById('btn-static-sfx').onclick = () => {
   staticSoundEnabled = !staticSoundEnabled;
-  document.getElementById('btn-sfx').textContent = `STATIC SFX: ${staticSoundEnabled ? 'ON' : 'OFF'}`;
-  if (document.getElementById('surf-stage').style.display === 'flex') setStaticSound(staticSoundEnabled);
+  const btn = document.getElementById('btn-static-sfx');
+  btn.textContent = `STATIC SFX: ${staticSoundEnabled ? 'ON' : 'OFF'}`;
+  if (document.getElementById('surf-view').style.display === 'flex') {
+    setStaticSound(staticSoundEnabled);
+  }
 };
 
-document.getElementById('btn-load').onclick = () => document.getElementById('rom-input').click();
+document.getElementById('btn-surf').onclick = () => {
+  showStaticSurf();
+};
+
+document.getElementById('btn-channels').onclick = () => {
+  currentMode = 'GAME';
+  document.getElementById('btn-mode-toggle').textContent = 'MODE: GAME';
+  document.getElementById('btn-mode-toggle').classList.remove('tv-active');
+  showChannelMenu();
+};
+
+document.getElementById('btn-add-roms').onclick = () => document.getElementById('rom-input').click();
 document.getElementById('btn-bios').onclick = () => document.getElementById('bios-input').click();
 
 document.getElementById('rom-input').addEventListener('change', async (e) => {
   const files = Array.from(e.target.files);
   if (!files.length) return;
-  for (const file of files) {
+  currentMode = 'GAME';
+  document.getElementById('btn-mode-toggle').textContent = 'MODE: GAME';
+  document.getElementById('btn-mode-toggle').classList.remove('tv-active');
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files.at(i);
     const core = detectCore(file.name);
-    const data = await file.arrayBuffer();
+    document.getElementById('status-left').textContent = `TUNING (${i + 1}/${files.length}): ${file.name}...`;
+    const arrayBuffer = await file.arrayBuffer();
     const boxArt = await fetchBoxArt(file.name, core);
-    await saveGame({ name: file.name, core: core, data: data, boxArt: boxArt });
+    await saveGame({ name: file.name, core: core, data: arrayBuffer, boxArt: boxArt });
   }
-  showGuide();
+
+  document.getElementById('status-left').textContent = `ADDED ${files.length} CHANNEL(S)`;
+  showChannelMenu();
   e.target.value = '';
 });
 
 document.getElementById('bios-input').addEventListener('change', (e) => {
   biosFile = e.target.files.at(0) || null;
+  if (biosFile) document.getElementById('status-left').textContent = `BIOS LOADED: ${biosFile.name}`;
 });
 
-document.getElementById('btn-sav').onclick = () => {
-  if (!activeGame) return;
+document.getElementById('btn-backup').onclick = () => {
+  if (!activeGame) {
+    document.getElementById('status-left').textContent = 'START A GAME FIRST TO BACKUP .SAV';
+    return;
+  }
   const req = indexedDB.open('EmulatorJS-saves');
-  req.onsuccess = (e) => {
-    const db = e.target.result;
+  req.onsuccess = (event) => {
+    const db = event.target.result;
     if (!db.objectStoreNames.contains('saves')) return;
     const tx = db.transaction('saves', 'readonly');
     const store = tx.objectStore('saves');
@@ -554,26 +617,39 @@ document.getElementById('btn-sav').onclick = () => {
       getKeys.onsuccess = () => {
         const idx = getKeys.result.findIndex(k => k.includes(activeGame.name));
         if (idx === -1 || !getAll.result.at(idx)) return;
+        const blob = new Blob([getAll.result.at(idx)], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([getAll.result.at(idx)]));
+        a.href = url;
         a.download = cleanTitle(activeGame.name) + '.sav';
         a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById('status-left').textContent = `BACKUP SAVED: ${a.download}`;
       };
     };
   };
 };
 
 window.addEventListener('keydown', async (e) => {
-  if (e.key === 'Escape') showGuide();
+  if (e.key === 'Escape') {
+    currentMode = 'GAME';
+    document.getElementById('btn-mode-toggle').textContent = 'MODE: GAME';
+    document.getElementById('btn-mode-toggle').classList.remove('tv-active');
+    showChannelMenu();
+  }
 
-  if (document.getElementById('surf-stage').style.display === 'flex') {
-    if (e.key === 'ArrowUp') updateSurf(-1);
-    if (e.key === 'ArrowDown') updateSurf(1);
+  if (document.getElementById('surf-view').style.display === 'flex') {
+    if (e.key === 'ArrowUp') updateSurfChannel(-1);
+    if (e.key === 'ArrowDown') updateSurfChannel(1);
     if (e.key === 'Enter') {
-      if (currentMode === 'TV') tuneLiveTV(surfIndex);
-      else {
+      if (currentMode === 'TV') {
+        tuneLiveTV(surfIndex);
+      } else {
         const list = await getAllGames();
-        if (list.at(surfIndex)) launchGameChannel(list.at(surfIndex), String(surfIndex + 1).padStart(2, '0'));
+        if (list.at(surfIndex)) {
+          const chNum = String(surfIndex + 1).padStart(2, '0');
+          launchChannel(list.at(surfIndex), chNum);
+        }
       }
     }
     return;
@@ -585,32 +661,42 @@ window.addEventListener('keydown', async (e) => {
   }
 });
 
-let lastPad = 0;
+let lastPadMove = 0;
 function pollGamepad() {
-  const surfing = document.getElementById('surf-stage').style.display === 'flex';
+  const isSurfing = document.getElementById('surf-view').style.display === 'flex';
   const isTV = currentMode === 'TV';
-  if (surfing || isTV) {
+
+  if (isSurfing || isTV) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const pad = pads.at(0);
     const now = Date.now();
-    if (pad && now - lastPad > 240) {
+    if (pad && now - lastPadMove > 240) {
       const b = pad.buttons;
       const a = pad.axes;
       const up = (b.at(12) && b.at(12).pressed) || (a.at(1) !== undefined && a.at(1) < -0.5);
       const down = (b.at(13) && b.at(13).pressed) || (a.at(1) !== undefined && a.at(1) > 0.5);
-      const ok = (b.at(0) && b.at(0).pressed) || (b.at(9) && b.at(9).pressed);
+      const launch = (b.at(0) && b.at(0).pressed) || (b.at(9) && b.at(9).pressed);
 
-      if (surfing) {
-        if (up) { updateSurf(-1); lastPad = now; }
-        if (down) { updateSurf(1); lastPad = now; }
-        if (ok) {
-          lastPad = now;
-          if (isTV) tuneLiveTV(surfIndex);
-          else getAllGames().then(l => { if (l.at(surfIndex)) launchGameChannel(l.at(surfIndex), String(surfIndex + 1).padStart(2, '0')); });
+      if (isSurfing) {
+        if (up) { updateSurfChannel(-1); lastPadMove = now; }
+        if (down) { updateSurfChannel(1); lastPadMove = now; }
+        if (launch) {
+          lastPadMove = now;
+          if (currentMode === 'TV') {
+            tuneLiveTV(surfIndex);
+          } else {
+            (async () => {
+              const list = await getAllGames();
+              if (list.at(surfIndex)) {
+                const chNum = String(surfIndex + 1).padStart(2, '0');
+                launchChannel(list.at(surfIndex), chNum);
+              }
+            })();
+          }
         }
       } else if (isTV) {
-        if (up) { tuneLiveTV(tvChannelIndex - 1); lastPad = now; }
-        if (down) { tuneLiveTV(tvChannelIndex + 1); lastPad = now; }
+        if (up) { tuneLiveTV(tvChannelIndex - 1); lastPadMove = now; }
+        if (down) { tuneLiveTV(tvChannelIndex + 1); lastPadMove = now; }
       }
     }
   }
@@ -618,4 +704,4 @@ function pollGamepad() {
 }
 pollGamepad();
 
-showGuide();
+showChannelMenu();
