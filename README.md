@@ -1,2 +1,2 @@
-# trinitronix-tv
-A browser-based multi-console emulator styled like an old 90s CRT TV menu. Load up your ROMs, pull down the box art automatically, and switch between games like changing channels. Runs everything from Game Boy and SNES up to N64, PS1, and Sega Saturn right in your browser.
+Trinitronix TV (KV-90XBR)
+A browser-based late-90s and early-2000s CRT television simulator that pairs a 16-channel retro cable box with a multi-console cartridge deck. Flip through live-style broadcasts from Toonami, Cartoon Network, Adult Swim, The Weather Channel, Nickelodeon, and MTV using the side remote keypad, or switch over to Game Deck mode to load your own ROMs with automatic box art, CRT scanline filters, cheat codes, battery save backups, and USB controller support.
