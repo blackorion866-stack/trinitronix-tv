@@ -75,22 +75,22 @@ function triggerZap() {
   }, 340);
 }
 const TV_CHANNELS = [
-  { num: '01', name: 'TOONAMI', cat: 'ACTION', query: 'title:(Toonami) AND (commercials OR bump OR promo OR midnight)' },
-  { num: '02', name: 'CARTOON NETWORK', cat: 'TOONS', query: 'title:("Cartoon Network") AND (commercials OR bumpers OR promos)' },
-  { num: '03', name: 'ADULT SWIM', cat: 'ACTION', query: 'title:("Adult Swim") AND (bumps OR commercials OR 2002 OR 2003)' },
-  { num: '04', name: 'THE WEATHER CHANNEL', cat: 'ADS', query: 'title:("Weather Channel") AND (1998 OR 1999 OR 2000 OR 2001)' },
-  { num: '05', name: 'NICKELODEON', cat: 'TOONS', query: 'title:(Nickelodeon) AND (commercials OR bumpers OR SNICK)' },
-  { num: '06', name: 'MTV 90S/2000S', cat: 'MUSIC', query: 'title:(MTV) AND (TRL OR commercials OR 1999 OR 2000)' },
-  { num: '07', name: 'FOX KIDS', cat: 'TOONS', query: 'title:("Fox Kids") AND (commercials OR promos OR 1998 OR 1999)' },
-  { num: '08', name: 'KIDS WB', cat: 'TOONS', query: 'title:("Kids WB") AND (commercials OR bumpers OR 2000 OR 2001)' },
-  { num: '09', name: 'DISNEY CHANNEL', cat: 'TOONS', query: 'title:("Disney Channel") AND (Zoog OR bumpers OR commercials)' },
-  { num: '10', name: 'G4 / TECHTV', cat: 'ADS', query: 'title:(TechTV OR G4TV) AND (X-Play OR Screensavers OR promos)' },
-  { num: '11', name: 'COMEDY CENTRAL', cat: 'ADS', query: 'title:("Comedy Central") AND (commercials OR promos OR 1999)' },
-  { num: '12', name: 'SCI-FI CHANNEL', cat: 'ACTION', query: 'title:("Sci-Fi Channel") AND (bumpers OR promos OR 1999)' },
-  { num: '13', name: 'VH1', cat: 'MUSIC', query: 'title:(VH1) AND (Pop Up Video OR commercials OR 2000)' },
-  { num: '14', name: 'ESPN SPORTSCENTER', cat: 'ADS', query: 'title:(SportsCenter) AND (1998 OR 1999 OR 2000)' },
-  { num: '15', name: '90S GAME COMMERCIALS', cat: 'ADS', query: 'title:(Nintendo OR PlayStation OR Sega) AND (commercials OR promo) AND (1998 OR 1999 OR 2000)' },
-  { num: '16', name: '90S/00S TV ADS', cat: 'ADS', query: 'title:(commercials) AND (1998 OR 1999 OR 2000 OR 2001) AND VHS' }
+  { num: '01', name: 'TOONAMI', cat: 'ACTION', query: 'title:(Toonami) AND (Midnight Run OR Moltar OR Tom OR commercials)' },
+  { num: '02', name: 'CARTOON NETWORK', cat: 'TOONS', query: 'title:("Cartoon Network") AND (commercials OR bumpers) AND (1998 OR 1999 OR 2000 OR 2001)' },
+  { num: '03', name: 'ADULT SWIM', cat: 'ACTION', query: 'title:("Adult Swim") AND (bumps OR commercials OR 2001 OR 2002 OR 2003)' },
+  { num: '04', name: 'THE WEATHER CHANNEL', cat: 'ADS', query: 'title:("Weather Channel") AND (1998 OR 1999 OR 2000 OR 2001) NOT Australia' },
+  { num: '05', name: 'NICKELODEON', cat: 'TOONS', query: 'title:(Nickelodeon) AND (commercials OR bumpers OR SNICK) AND (1997 OR 1998 OR 1999)' },
+  { num: '06', name: 'MTV 90S/2000S', cat: 'MUSIC', query: 'title:(MTV) AND (TRL OR commercials OR broadcast) AND (1998 OR 1999 OR 2000)' },
+  { num: '07', name: 'FOX KIDS', cat: 'TOONS', query: 'title:("Fox Kids") AND (commercials OR promos) AND (1997 OR 1998 OR 1999)' },
+  { num: '08', name: 'KIDS WB', cat: 'TOONS', query: 'title:("Kids WB") AND (commercials OR bumpers) AND (1999 OR 2000 OR 2001)' },
+  { num: '09', name: 'DISNEY CHANNEL', cat: 'TOONS', query: 'title:("Disney Channel") AND (Zoog OR bumpers OR commercials) AND (1999 OR 2000)' },
+  { num: '10', name: 'G4 / TECHTV', cat: 'ADS', query: 'title:(TechTV OR G4TV) AND (X-Play OR Screensavers OR broadcast)' },
+  { num: '11', name: 'COMEDY CENTRAL', cat: 'ADS', query: 'title:("Comedy Central") AND (commercials OR promos) AND (1998 OR 1999 OR 2000)' },
+  { num: '12', name: 'SCI-FI CHANNEL', cat: 'ACTION', query: 'title:("Sci-Fi Channel") AND (bumpers OR promos) AND (1998 OR 1999 OR 2000)' },
+  { num: '13', name: 'VH1', cat: 'MUSIC', query: 'title:(VH1) AND ("Pop Up Video" OR commercials) AND (1999 OR 2000)' },
+  { num: '14', name: 'ESPN SPORTSCENTER', cat: 'ADS', query: 'title:(SportsCenter) AND (1998 OR 1999 OR 2000) AND ESPN' },
+  { num: '15', name: '90S GAME PROMOS', cat: 'ADS', query: 'title:(Nintendo OR PlayStation OR Sega) AND (commercials OR VHS) AND (1998 OR 1999 OR 2000)' },
+  { num: '16', name: '90S/00S TV ADS', cat: 'ADS', query: 'title:(commercials) AND (1998 OR 1999 OR 2000) AND VHS' }
 ];
 
 let biosFile = null;
@@ -100,6 +100,8 @@ let currentCat = 'ALL';
 let tvIndex = 0;
 let surfIndex = 0;
 let editingGame = null;
+let activeTVVideo = null;
+let tuneTicket = 0;
 const liveArchiveCache = {};
 
 function getFilteredTVChannels() {
@@ -123,6 +125,19 @@ function renderKeypad() {
     pad.appendChild(btn);
   });
 }
+function stopActiveTV() {
+  if (activeTVVideo) {
+    try {
+      activeTVVideo.pause();
+      activeTVVideo.muted = true;
+      activeTVVideo.removeAttribute('src');
+      activeTVVideo.load();
+      activeTVVideo.remove();
+    } catch (e) {}
+    activeTVVideo = null;
+  }
+}
+
 async function resolveChannelStream(ch) {
   if (liveArchiveCache[ch.num] && liveArchiveCache[ch.num].length > 0) {
     return liveArchiveCache[ch.num];
@@ -130,7 +145,7 @@ async function resolveChannelStream(ch) {
 
   const archiveHost = 'archive.' + 'org';
   const q = `(${ch.query}) AND mediatype:movies AND (language:eng OR language:English) NOT language:spa NOT language:Spanish`;
-  const searchUrl = 'https://' + archiveHost + '/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=title&rows=15&output=json';
+  const searchUrl = 'https://' + archiveHost + '/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=title&rows=8&output=json';
 
   try {
     const res = await fetch(searchUrl);
@@ -138,18 +153,20 @@ async function resolveChannelStream(ch) {
     const docs = (data.response && data.response.docs) || [];
     const validStreams = [];
 
-    for (const doc of docs.slice(0, 8)) {
+    for (const doc of docs.slice(0, 4)) {
       if (/latino|español|castellano|australia|australian|2018|2019|2020|2021|2022|2023|2024|let's play|gameplay/i.test(doc.title || '')) continue;
       const metaRes = await fetch('https://' + archiveHost + '/metadata/' + doc.identifier + '/files');
       const meta = await metaRes.json();
-      const mp4 = (meta.result || []).find(f => f.name && f.name.endsWith('.mp4') && !f.name.includes('_512kb'));
-      if (mp4) {
+      const mp4s = (meta.result || []).filter(f => f.name && f.name.endsWith('.mp4') && !f.name.includes('_512kb'));
+      mp4s.sort((a, b) => (Number(a.size) || 0) - (Number(b.size) || 0));
+      const pickedFile = mp4s.find(f => Number(f.size) > 2000000) || mp4s.at(0);
+      if (pickedFile) {
         validStreams.push({
           title: doc.title || ch.name,
-          url: 'https://' + archiveHost + '/download/' + doc.identifier + '/' + encodeURIComponent(mp4.name)
+          url: 'https://' + archiveHost + '/download/' + doc.identifier + '/' + encodeURIComponent(pickedFile.name)
         });
       }
-      if (validStreams.length >= 4) break;
+      if (validStreams.length >= 2) break;
     }
 
     if (validStreams.length > 0) {
@@ -166,6 +183,7 @@ async function tuneTV(index) {
   if (!list.length) return;
   tvIndex = (index + list.length) % list.length;
   const ch = list.at(tvIndex);
+  const myTicket = ++tuneTicket;
 
   hideStages();
   triggerZap();
@@ -173,13 +191,14 @@ async function tuneTV(index) {
 
   const stage = document.getElementById('tv-stage');
   stage.style.display = 'block';
-  stage.innerHTML = '';
 
   document.getElementById('osd-ch').textContent = `CH ${ch.num}`;
   document.getElementById('osd-sub').textContent = ch.name;
   document.getElementById('status-bar').textContent = `TUNING ► CH ${ch.num} ${ch.name}...`;
 
   const streams = await resolveChannelStream(ch);
+  if (myTicket !== tuneTicket || currentMode !== 'TV') return;
+
   if (!streams.length) {
     document.getElementById('status-bar').textContent = `WEAK SIGNAL ON CH ${ch.num}`;
     return;
@@ -188,14 +207,18 @@ async function tuneTV(index) {
   const slot = streams.at(Math.floor(Date.now() / 3600000) % streams.length);
   document.getElementById('status-bar').textContent = `ON AIR ► CH ${ch.num} ${ch.name}`;
 
+  stopActiveTV();
   const video = document.createElement('video');
+  activeTVVideo = video;
   video.src = slot.url;
   video.autoplay = true;
   video.loop = true;
   video.playsInline = true;
+  video.preload = 'auto';
   video.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none;';
 
   video.addEventListener('loadedmetadata', () => {
+    if (myTicket !== tuneTicket) return;
     if (video.duration && isFinite(video.duration) && video.duration > 30) {
       const nowSec = Math.floor(Date.now() / 1000);
       video.currentTime = nowSec % Math.floor(video.duration);
@@ -207,13 +230,18 @@ async function tuneTV(index) {
   });
 
   video.addEventListener('error', () => {
-    if (streams.length > 1) {
+    if (myTicket === tuneTicket && streams.length > 1) {
       const backup = streams.at((streams.indexOf(slot) + 1) % streams.length);
       video.src = backup.url;
     }
   });
 
   stage.appendChild(video);
+
+  const nextCh = list.at((tvIndex + 1) % list.length);
+  if (nextCh && !liveArchiveCache[nextCh.num]) {
+    resolveChannelStream(nextCh);
+  }
 }
 const LIBRETRO_REPOS = {
   gb: 'Nintendo_-_Game_Boy',
@@ -422,6 +450,7 @@ async function renderGuide() {
 }
 
 function hideStages() {
+  stopActiveTV();
   document.getElementById('guide-stage').style.display = 'none';
   document.getElementById('surf-stage').style.display = 'none';
   document.getElementById('game-stage').style.display = 'none';
