@@ -1,1 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Trinitronix TV</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="tv-casing">
+    <div class="crt-screen">
+      <canvas id="tv-static"></canvas>
+      <div class="crt-overlay"></div>
+
+      <div class="osd-corner" id="osd-channel">VIDEO-1</div>
+
+      <div class="osd-header">
+        <span class="osd-title">[TRINITRONIX TV]</span>
+        <button class="osd-btn" id="btn-add-roms">+ LOAD ROMS</button>
+        <button class="osd-btn" id="btn-channels">CHANNELS [ESC]</button>
+        <button class="osd-btn" id="btn-bios">BIOS</button>
+        <button class="osd-btn" id="btn-backup">SAVE .SAV</button>
+
+        <select class="osd-select" id="core-select">
+          <option value="auto">SYS: AUTO</option>
+          <option value="gb">GB / GBC</option>
+          <option value="gba">GBA</option>
+          <option value="nes">NES</option>
+          <option value="snes">SNES</option>
+          <option value="n64">N64</option>
+          <option value="nds">NINTENDO DS</option>
+          <option value="psx">PS1</option>
+          <option value="segaGG">GAME GEAR</option>
+          <option value="segaMD">GENESIS</option>
+          <option value="sega32x">SEGA 32X</option>
+          <option value="segaCD">SEGA CD</option>
+          <option value="segaSaturn">SATURN</option>
+        </select>
+
+        <select class="osd-select" id="shader-select">
+          <option value="disabled">FILTER: OFF</option>
+          <option value="crt-easymode.glslp">CRT SCANLINES</option>
+          <option value="crt-geom.glslp">CRT CURVED</option>
+          <option value="crt-mattias.glslp">CRT GLOW</option>
+          <option value="crt-aperture.glslp">ARCADE TUBE</option>
+          <option value="2xScaleHQ.glslp">2X SMOOTH</option>
+        </select>
+      </div>
+
+      <div class="tv-body">
+        <div id="library-view">
+          <div class="osd-prompt" id="osd-prompt">&gt; PRESS [+ LOAD ROMS] TO TUNE GAME CHANNELS</div>
+          <div class="channel-grid" id="channel-grid"></div>
+        </div>
+
+        <div id="player-view">
+          <div class="player-frame" id="player-frame"></div>
+        </div>
+      </div>
+
+      <div class="osd-footer">
+        <span id="status-left">PLAY ► READY</span>
+        <span>[ESC] RETURN TO TV MENU</span>
+      </div>
+
+      <input type="file" id="rom-input" multiple accept=".gb,.gbc,.gba,.nes,.sfc,.smc,.z64,.n64,.v64,.nds,.md,.gen,.bin,.gg,.32x,.chd,.iso,.pbp,.cue,.zip" />
+      <input type="file" id="bios-input" accept=".bin,.rom" />
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
 
