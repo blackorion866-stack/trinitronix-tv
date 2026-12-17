@@ -24,43 +24,42 @@ let currentMode = 'GAME';
 let surfIndex = 0;
 let editingGame = null;
 
-// Real 90s/2000s Broadcasts from the Internet Archive for TV Mode
 const RETRO_TV_CHANNELS = [
   {
-    name: 'Toonami Midnight Run (2000)',
+    name: 'Toonami Midnight Run Special (2001)',
     tag: 'TOONAMI',
-    embedId: 'toonami-midnight-run-2000-08-19',
-    thumb: 'https://' + 'archive.org/services/img/toonami-midnight-run-2000-08-19'
+    embedId: 'tr3midnightrunspecial',
+    thumb: 'https://' + 'archive.org/services/img/tr3midnightrunspecial'
   },
   {
-    name: 'The Weather Channel (1998 Local)',
-    tag: 'WEATHER',
-    embedId: 'the-weather-channel-1998',
-    thumb: 'https://' + 'archive.org/services/img/the-weather-channel-1998'
+    name: 'The Weather Channel Overnight (2000)',
+    tag: 'WEATHER 00',
+    embedId: 'the-weather-channel-archives-may-1-2000-overnight',
+    thumb: 'https://' + 'archive.org/services/img/the-weather-channel-archives-may-1-2000-overnight'
   },
   {
-    name: 'Cartoon Network 90s Commercials',
-    tag: '90S ADS',
-    embedId: '90s-cartoon-network-commercials',
-    thumb: 'https://' + 'archive.org/services/img/90s-cartoon-network-commercials'
+    name: 'The Weather Channel w/ Ads (1995)',
+    tag: 'WEATHER 95',
+    embedId: 'weather-channel-july-11-1995-with-commercials',
+    thumb: 'https://' + 'archive.org/services/img/weather-channel-july-11-1995-with-commercials'
   },
   {
-    name: 'MTV 1999 Late Night Broadcast',
-    tag: 'MTV 99',
-    embedId: 'mtv-1999-broadcast',
-    thumb: 'https://' + 'archive.org/services/img/mtv-1999-broadcast'
+    name: 'Cartoon Network 90s/2000s Intros & Ads',
+    tag: 'CN 90S',
+    embedId: 'Cartoon_Network_1990s_and_2000s_Intros_Promos_Commercials_and_Music_Videos-GIrvU',
+    thumb: 'https://' + 'archive.org/services/img/Cartoon_Network_1990s_and_2000s_Intros_Promos_Commercials_and_Music_Videos-GIrvU'
   },
   {
-    name: 'Nickelodeon SNICK Block (1997)',
-    tag: 'NICK 97',
-    embedId: 'nickelodeon-1997-broadcast',
-    thumb: 'https://' + 'archive.org/services/img/nickelodeon-1997-broadcast'
+    name: 'Cartoon Network Promos (1999-2002)',
+    tag: 'CN PROMOS',
+    embedId: 'Cartoon_Network_Summer_1999_Oct._2002_Promos_Bumpers-eJwo7eF_tFI',
+    thumb: 'https://' + 'archive.org/services/img/Cartoon_Network_Summer_1999_Oct._2002_Promos_Bumpers-eJwo7eF_tFI'
   },
   {
-    name: 'Adult Swim Early Bumpers (2002)',
+    name: 'Adult Swim Action Block w/ Ads (2002)',
     tag: 'AS 2002',
-    embedId: 'adult-swim-2002-bumpers',
-    thumb: 'https://' + 'archive.org/services/img/adult-swim-2002-bumpers'
+    embedId: 'adult-swim-2002_202110',
+    thumb: 'https://' + 'archive.org/services/img/adult-swim-2002_202110'
   }
 ];
 
@@ -98,13 +97,21 @@ function detectCore(fileName) {
   return 'gb';
 }
 
-// Strips extensions, [!], and browser duplicate tags like (1) or (2)
 function cleanTitle(fileName) {
   return fileName
     .replace(/\.[^/.]+$/, '')
     .replace(/\[.*?\]/g, '')
     .replace(/\s*\(\d+\)\s*$/g, '')
     .trim();
+}
+
+function testImageUrl(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(url);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
 }
 
 async function fetchBoxArt(fileName, core) {
@@ -120,21 +127,13 @@ async function fetchBoxArt(fileName, core) {
     thumbBase + encodeURIComponent(safeBase) + '.png',
     thumbBase + encodeURIComponent(safeNoRegion + ' (USA)') + '.png',
     thumbBase + encodeURIComponent(safeNoRegion + ' (World)') + '.png',
-    thumbBase + encodeURIComponent(safeNoRegion + ' (Europe)') + '.png'
+    thumbBase + encodeURIComponent(safeNoRegion + ' (Europe)') + '.png',
+    thumbBase + encodeURIComponent(safeNoRegion + ' (Japan)') + '.png'
   ];
 
   for (const url of candidates) {
-    try {
-      const res = await fetch(url);
-      if (res.ok) {
-        const blob = await res.blob();
-        return await new Promise((resolve) => {
-          const r = new FileReader();
-          r.onload = () => resolve(r.result);
-          r.readAsDataURL(blob);
-        });
-      }
-    } catch (e) {}
+    const validUrl = await testImageUrl(url);
+    if (validUrl) return validUrl;
   }
   return null;
 }
@@ -377,7 +376,6 @@ function launchChannel(gameObj, chNum = '01') {
     ? gameObj.customShader
     : globalShader;
 
-  // Format per-game cheat codes for EmulatorJS
   const formattedCheats = (gameObj.cheats || '')
     .split('\n')
     .map(line => line.trim())
@@ -431,7 +429,6 @@ function launchChannel(gameObj, chNum = '01') {
   doc.close();
 }
 
-// Mode Toggle (GAME <-> TV)
 document.getElementById('btn-mode-toggle').onclick = () => {
   currentMode = currentMode === 'GAME' ? 'TV' : 'GAME';
   const btn = document.getElementById('btn-mode-toggle');
@@ -502,7 +499,6 @@ document.getElementById('btn-backup').onclick = () => {
   };
 };
 
-// Keyboard & USB Controller Surfing Controls
 window.addEventListener('keydown', async (e) => {
   if (e.key === 'Escape') showChannelMenu();
   if (document.getElementById('surf-view').style.display === 'flex') {
@@ -518,7 +514,6 @@ window.addEventListener('keydown', async (e) => {
   }
 });
 
-// Poll USB Controller D-Pad / Analog Stick for Static Surfing
 let lastPadMove = 0;
 function pollGamepad() {
   if (document.getElementById('surf-view').style.display === 'flex') {
