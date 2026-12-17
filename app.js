@@ -1,4 +1,3 @@
-
 const staticCanvas = document.getElementById('tv-static');
 const sCtx = staticCanvas.getContext('2d');
 staticCanvas.width = 320;
@@ -80,16 +79,26 @@ let tvChannelIndex = 0;
 let editingGame = null;
 
 const RETRO_TV_CHANNELS = [
-  { name: 'TOONAMI MIDNIGHT RUN', tag: 'CH 02 • TOONAMI', query: 'toonami broadcast' },
-  { name: 'THE WEATHER CHANNEL 90S', tag: 'CH 03 • TWC 90S', query: '"weather channel" 1998 OR 1999 OR 2000' },
-  { name: 'CARTOON NETWORK VHS', tag: 'CH 04 • CN 90S', query: '"cartoon network" commercials 1999 OR 2000' },
-  { name: 'ADULT SWIM EARLY BLOCK', tag: 'CH 05 • [AS] 02', query: '"adult swim" 2001 OR 2002 broadcast' },
-  { name: 'NICKELODEON SNICK VHS', tag: 'CH 06 • NICK 90S', query: 'nickelodeon 1997 OR 1998 broadcast' },
-  { name: 'MTV 90S MUSIC & TRL', tag: 'CH 07 • MTV 90S', query: 'mtv 1998 OR 1999 broadcast' },
-  { name: 'FOX KIDS SATURDAY MORNING', tag: 'CH 08 • FOX KIDS', query: '"fox kids" 1997 OR 1998 OR 1999' },
-  { name: 'DISNEY CHANNEL ZOOG ERA', tag: 'CH 09 • DISNEY', query: '"disney channel" 1999 OR 2000 broadcast' },
-  { name: '90S GAMING & E3 PROMOS', tag: 'CH 10 • GAME TV', query: 'nintendo OR playstation 1998 OR 1999 promo vhs' },
-  { name: 'LATE NIGHT 90S COMMERCIALS', tag: 'CH 11 • 90S ADS', query: '1990s commercials vhs compilation' }
+  { name: 'TOONAMI MIDNIGHT RUN (99-03)', tag: 'CH 02 • TOONAMI', query: 'toonami broadcast' },
+  { name: 'CARTOON NETWORK (1998-2004)', tag: 'CH 03 • CN', query: '"cartoon network" broadcast 1998 OR 2001 OR 2003' },
+  { name: 'ADULT SWIM ACTION / COMEDY (01-06)', tag: 'CH 04 • [AS]', query: '"adult swim" 2001 OR 2003 OR 2005 broadcast' },
+  { name: 'THE WEATHER CHANNEL (98-04)', tag: 'CH 05 • TWC', query: '"weather channel" 1998 OR 2000 OR 2003' },
+  { name: 'NICKELODEON & SNICK (97-04)', tag: 'CH 06 • NICK', query: 'nickelodeon 1998 OR 2001 OR 2003 broadcast' },
+  { name: 'MTV TRL & LATE NIGHT (98-05)', tag: 'CH 07 • MTV', query: 'mtv 1999 OR 2001 OR 2004 broadcast' },
+  { name: 'FOX KIDS SATURDAY MORNING (97-02)', tag: 'CH 08 • FOX KIDS', query: '"fox kids" 1998 OR 2000 OR 2001' },
+  { name: 'KIDS WB AFTERNOON BLOCK (99-05)', tag: 'CH 09 • KIDS WB', query: '"kids wb" 2000 OR 2002 OR 2004' },
+  { name: 'DISNEY CHANNEL ZOOG ERA (98-04)', tag: 'CH 10 • DISNEY', query: '"disney channel" 1999 OR 2001 OR 2003 broadcast' },
+  { name: 'TECHTV / G4 X-PLAY & SCREENSAVERS', tag: 'CH 11 • G4/TECHTV', query: 'techtv OR "g4tv" 2002 OR 2004 OR 2005' },
+  { name: 'COMEDY CENTRAL (99-05)', tag: 'CH 12 • COMEDY', query: '"comedy central" 1999 OR 2002 OR 2004 broadcast' },
+  { name: 'SCI-FI CHANNEL (98-05)', tag: 'CH 13 • SCI-FI', query: '"sci-fi channel" OR "scifi channel" 1999 OR 2003' },
+  { name: 'VH1 I LOVE THE 80S / MUSIC (00-05)', tag: 'CH 14 • VH1', query: 'vh1 2000 OR 2002 OR 2004 broadcast' },
+  { name: 'ESPN SPORTSCENTER (98-05)', tag: 'CH 15 • ESPN', query: 'espn sportscenter 1999 OR 2002 OR 2004' },
+  { name: 'JETIX / TOON DISNEY (02-06)', tag: 'CH 16 • JETIX', query: '"toon disney" OR jetix 2003 OR 2004 OR 2005' },
+  { name: 'UPN / WB PRIME TIME (98-05)', tag: 'CH 17 • THE WB', query: '"the wb" OR upn 1999 OR 2001 OR 2003 broadcast' },
+  { name: 'PBS KIDS / AFTERSCHOOL (97-04)', tag: 'CH 18 • PBS', query: '"pbs kids" 1998 OR 2000 OR 2003 broadcast' },
+  { name: 'SPIKE TV / TNN (00-06)', tag: 'CH 19 • SPIKE', query: '"spike tv" OR tnn 2001 OR 2003 OR 2005' },
+  { name: 'E3 & VIDEO GAME PROMOS (98-05)', tag: 'CH 20 • GAME TV', query: 'e3 OR nintendo OR playstation 1999 OR 2002 OR 2004 vhs' },
+  { name: 'LATE NIGHT COMMERCIALS (97-05)', tag: 'CH 21 • RETRO ADS', query: 'commercials 1998 OR 2001 OR 2004 vhs compilation' }
 ];
 
 const LIBRETRO_SYSTEMS = {
@@ -149,8 +158,9 @@ async function fetchBoxArt(fileName, core) {
   const noRegion = baseName.replace(/\(.*?\)/g, '').trim();
   const safeBase = baseName.replace(/[&*/:`<>?\\|]/g, '_');
   const safeNoRegion = noRegion.replace(/[&*/:`<>?\\|]/g, '_');
-  const thumbHost = 'thumbnails.' + 'libretro.com';
-  const thumbBase = 'https://' + thumbHost + '/' + repo + '/Named_Boxarts/';
+  const sub = 'thumb' + 'nails';
+  const domain = 'libretro' + '.com';
+  const thumbBase = 'https://' + sub + '.' + domain + '/' + repo + '/Named_Boxarts/';
 
   const candidates = [
     thumbBase + encodeURIComponent(safeBase) + '.png',
@@ -425,7 +435,7 @@ async function tuneLiveTV(index) {
     try {
       const apiUrl = 'https://' + archiveHost + '/advancedsearch.php?q=' +
         encodeURIComponent(ch.query + ' AND mediatype:movies') +
-        '&fl[]=identifier&fl[]=title&rows=15&output=json';
+        '&fl[]=identifier&fl[]=title&rows=20&output=json';
       const res = await fetch(apiUrl);
       const data = await res.json();
       if (data.response && data.response.docs && data.response.docs.length > 0) {
@@ -449,11 +459,14 @@ async function tuneLiveTV(index) {
   document.getElementById('status-left').textContent = `ON AIR ► ${ch.name}`;
   showTVBanner(ch.tag, ch.name, titleText);
 
-  const embedUrl = 'https://' + archiveHost + '/embed/' + picked.identifier + '?autoplay=1&start=' + liveOffset;
+  const embedUrl = 'https://' + archiveHost + '/embed/' + picked.identifier + '?autoplay=1&playlist=1&start=' + liveOffset;
   const iframe = document.createElement('iframe');
   iframe.src = embedUrl;
   iframe.allow = 'autoplay; fullscreen';
-  iframe.style.cssText = 'width:100%;height:calc(100% + 90px);margin-top:-45px;border:none;pointer-events:none;';
+  iframe.style.cssText = 'width:100%;height:calc(100% + 90px);margin-top:-45px;border:none;';
+  iframe.onload = () => {
+    window.focus();
+  };
   frame.prepend(iframe);
 }
 function launchChannel(gameObj, chNum = '01') {
@@ -688,3 +701,4 @@ function pollGamepad() {
 pollGamepad();
 
 showChannelMenu();
+
