@@ -1,4 +1,3 @@
-
 const staticCanvas = document.getElementById('tv-static');
 const sCtx = staticCanvas.getContext('2d');
 staticCanvas.width = 320;
@@ -366,7 +365,7 @@ async function updateSurf(delta) {
     return;
   }
   surfIndex = (surfIndex + delta + list.length) % list.length;
-  const item = list[surfIndex];
+  const item = list.at(surfIndex);
   if (currentMode === 'TV') {
     document.getElementById('osd-ch').textContent = item.tag;
     document.getElementById('surf-ch').textContent = item.tag;
@@ -400,14 +399,14 @@ function showShowBanner(tag, name, showTitle) {
 
 async function tuneLiveTV(index) {
   tvChannelIndex = (index + RETRO_TV_CHANNELS.length) % RETRO_TV_CHANNELS.length;
-  const ch = RETRO_TV_CHANNELS[tvChannelIndex];
+  const ch = RETRO_TV_CHANNELS.at(tvChannelIndex);
 
   clearStages();
   triggerChannelZap();
 
   const stage = document.getElementById('player-stage');
   stage.style.display = 'block';
-  document.getElementById('osd-ch').textContent = ch.tag.split('•')[0].trim();
+  document.getElementById('osd-ch').textContent = ch.tag.split('•').at(0).trim();
   document.getElementById('osd-mode').textContent = ch.name;
   showShowBanner(ch.tag, ch.name, 'TUNING BROADCAST...');
 
@@ -431,7 +430,7 @@ async function tuneLiveTV(index) {
     return;
   }
 
-  const pick = docs[Math.floor(Date.now() / 3600000) % docs.length];
+  const pick = docs.at(Math.floor(Date.now() / 3600000) % docs.length);
   const offset = Math.floor(Date.now() / 1000) % 1800;
   showShowBanner(ch.tag, ch.name, pick.title || ch.name);
 
@@ -464,7 +463,7 @@ function launchGameChannel(gameObj, chNum = '01') {
 
   const cheats = (gameObj.cheats || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
     const p = l.split(':');
-    return p.length > 1 ? { desc: p[0].trim(), code: p[1].trim(), checked: true } : { desc: 'Cheat', code: p[0].trim(), checked: true };
+    return p.length > 1 ? { desc: p.at(0).trim(), code: p.at(1).trim(), checked: true } : { desc: 'Cheat', code: p.at(0).trim(), checked: true };
   });
 
   const romUrl = URL.createObjectURL(new Blob([gameObj.data]));
@@ -538,7 +537,7 @@ document.getElementById('rom-input').addEventListener('change', async (e) => {
 });
 
 document.getElementById('bios-input').addEventListener('change', (e) => {
-  biosFile = e.target.files[0] || null;
+  biosFile = e.target.files.at(0) || null;
 });
 
 document.getElementById('btn-sav').onclick = () => {
@@ -554,9 +553,9 @@ document.getElementById('btn-sav').onclick = () => {
     getAll.onsuccess = () => {
       getKeys.onsuccess = () => {
         const idx = getKeys.result.findIndex(k => k.includes(activeGame.name));
-        if (idx === -1 || !getAll.result[idx]) return;
+        if (idx === -1 || !getAll.result.at(idx)) return;
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([getAll.result[idx]]));
+        a.href = URL.createObjectURL(new Blob([getAll.result.at(idx)]));
         a.download = cleanTitle(activeGame.name) + '.sav';
         a.click();
       };
@@ -574,7 +573,7 @@ window.addEventListener('keydown', async (e) => {
       if (currentMode === 'TV') tuneLiveTV(surfIndex);
       else {
         const list = await getAllGames();
-        if (list[surfIndex]) launchGameChannel(list[surfIndex], String(surfIndex + 1).padStart(2, '0'));
+        if (list.at(surfIndex)) launchGameChannel(list.at(surfIndex), String(surfIndex + 1).padStart(2, '0'));
       }
     }
     return;
@@ -592,19 +591,22 @@ function pollGamepad() {
   const isTV = currentMode === 'TV';
   if (surfing || isTV) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const pad = pads[0];
+    const pad = pads.at(0);
     const now = Date.now();
     if (pad && now - lastPad > 240) {
-      const up = (pad.buttons[12] && pad.buttons[12].pressed) || pad.axes[1] < -0.5;
-      const down = (pad.buttons[13] && pad.buttons[13].pressed) || pad.axes[1] > 0.5;
-      const ok = (pad.buttons[0] && pad.buttons[0].pressed) || (pad.buttons[9] && pad.buttons[9].pressed);
+      const b = pad.buttons;
+      const a = pad.axes;
+      const up = (b.at(12) && b.at(12).pressed) || (a.at(1) !== undefined && a.at(1) < -0.5);
+      const down = (b.at(13) && b.at(13).pressed) || (a.at(1) !== undefined && a.at(1) > 0.5);
+      const ok = (b.at(0) && b.at(0).pressed) || (b.at(9) && b.at(9).pressed);
+
       if (surfing) {
         if (up) { updateSurf(-1); lastPad = now; }
         if (down) { updateSurf(1); lastPad = now; }
         if (ok) {
           lastPad = now;
           if (isTV) tuneLiveTV(surfIndex);
-          else getAllGames().then(l => { if (l[surfIndex]) launchGameChannel(l[surfIndex], String(surfIndex + 1).padStart(2, '0')); });
+          else getAllGames().then(l => { if (l.at(surfIndex)) launchGameChannel(l.at(surfIndex), String(surfIndex + 1).padStart(2, '0')); });
         }
       } else if (isTV) {
         if (up) { tuneLiveTV(tvChannelIndex - 1); lastPad = now; }
