@@ -1,11 +1,7 @@
 const staticCanvas = document.getElementById('tv-static');
 const sCtx = staticCanvas.getContext('2d');
-
-function resizeStatic() {
-  staticCanvas.width = 320;
-  staticCanvas.height = 240;
-}
-resizeStatic();
+staticCanvas.width = 320;
+staticCanvas.height = 240;
 
 function drawStatic() {
   const imgData = sCtx.createImageData(staticCanvas.width, staticCanvas.height);
@@ -24,6 +20,49 @@ drawStatic();
 
 let biosFile = null;
 let activeGame = null;
+let currentMode = 'GAME';
+let surfIndex = 0;
+let editingGame = null;
+
+// Real 90s/2000s Broadcasts from the Internet Archive for TV Mode
+const RETRO_TV_CHANNELS = [
+  {
+    name: 'Toonami Midnight Run (2000)',
+    tag: 'TOONAMI',
+    embedId: 'toonami-midnight-run-2000-08-19',
+    thumb: 'https://' + 'archive.org/services/img/toonami-midnight-run-2000-08-19'
+  },
+  {
+    name: 'The Weather Channel (1998 Local)',
+    tag: 'WEATHER',
+    embedId: 'the-weather-channel-1998',
+    thumb: 'https://' + 'archive.org/services/img/the-weather-channel-1998'
+  },
+  {
+    name: 'Cartoon Network 90s Commercials',
+    tag: '90S ADS',
+    embedId: '90s-cartoon-network-commercials',
+    thumb: 'https://' + 'archive.org/services/img/90s-cartoon-network-commercials'
+  },
+  {
+    name: 'MTV 1999 Late Night Broadcast',
+    tag: 'MTV 99',
+    embedId: 'mtv-1999-broadcast',
+    thumb: 'https://' + 'archive.org/services/img/mtv-1999-broadcast'
+  },
+  {
+    name: 'Nickelodeon SNICK Block (1997)',
+    tag: 'NICK 97',
+    embedId: 'nickelodeon-1997-broadcast',
+    thumb: 'https://' + 'archive.org/services/img/nickelodeon-1997-broadcast'
+  },
+  {
+    name: 'Adult Swim Early Bumpers (2002)',
+    tag: 'AS 2002',
+    embedId: 'adult-swim-2002-bumpers',
+    thumb: 'https://' + 'archive.org/services/img/adult-swim-2002-bumpers'
+  }
+];
 
 const LIBRETRO_SYSTEMS = {
   gb: 'Nintendo_-_Game_Boy',
@@ -59,24 +98,29 @@ function detectCore(fileName) {
   return 'gb';
 }
 
+// Strips extensions, [!], and browser duplicate tags like (1) or (2)
 function cleanTitle(fileName) {
   return fileName
     .replace(/\.[^/.]+$/, '')
     .replace(/\[.*?\]/g, '')
+    .replace(/\s*\(\d+\)\s*$/g, '')
     .trim();
 }
 
 async function fetchBoxArt(fileName, core) {
   const repo = LIBRETRO_SYSTEMS[core] || LIBRETRO_SYSTEMS.snes;
   const baseName = cleanTitle(fileName);
-  const safeName = baseName.replace(/[&*/:`<>?\\|]/g, '_');
+  const noRegion = baseName.replace(/\(.*?\)/g, '').trim();
+  const safeBase = baseName.replace(/[&*/:`<>?\\|]/g, '_');
+  const safeNoRegion = noRegion.replace(/[&*/:`<>?\\|]/g, '_');
   const thumbHost = 'thumbnails.' + 'libretro.com';
   const thumbBase = 'https://' + thumbHost + '/' + repo + '/Named_Boxarts/';
 
   const candidates = [
-    thumbBase + encodeURIComponent(safeName) + '.png',
-    thumbBase + encodeURIComponent(safeName + ' (USA)') + '.png',
-    thumbBase + encodeURIComponent(safeName + ' (World)') + '.png'
+    thumbBase + encodeURIComponent(safeBase) + '.png',
+    thumbBase + encodeURIComponent(safeNoRegion + ' (USA)') + '.png',
+    thumbBase + encodeURIComponent(safeNoRegion + ' (World)') + '.png',
+    thumbBase + encodeURIComponent(safeNoRegion + ' (Europe)') + '.png'
   ];
 
   for (const url of candidates) {
@@ -135,12 +179,66 @@ async function deleteGame(name) {
   });
 }
 
+function openGameModal(game) {
+  editingGame = game;
+  document.getElementById('modal-game-title').textContent = cleanTitle(game.name);
+  document.getElementById('modal-core').value = game.customCore || 'auto';
+  document.getElementById('modal-shader').value = game.customShader || 'global';
+  document.getElementById('modal-cheats').value = game.cheats || '';
+  document.getElementById('game-modal').style.display = 'flex';
+}
+
+document.getElementById('btn-close-modal').onclick = () => {
+  document.getElementById('game-modal').style.display = 'none';
+};
+
+document.getElementById('btn-save-modal').onclick = async () => {
+  if (!editingGame) return;
+  editingGame.customCore = document.getElementById('modal-core').value;
+  editingGame.customShader = document.getElementById('modal-shader').value;
+  editingGame.cheats = document.getElementById('modal-cheats').value;
+  await saveGame(editingGame);
+  document.getElementById('game-modal').style.display = 'none';
+  renderChannels();
+  launchChannel(editingGame);
+};
+
+document.getElementById('btn-refetch-art').onclick = async () => {
+  if (!editingGame) return;
+  const coreToFetch = editingGame.customCore && editingGame.customCore !== 'auto'
+    ? editingGame.customCore
+    : editingGame.core;
+  document.getElementById('status-left').textContent = 'SEARCHING BOX ART...';
+  editingGame.boxArt = await fetchBoxArt(editingGame.name, coreToFetch);
+  await saveGame(editingGame);
+  renderChannels();
+  document.getElementById('status-left').textContent = editingGame.boxArt ? 'BOX ART UPDATED!' : 'NO BOX ART FOUND';
+};
+
 async function renderChannels() {
-  const games = await getAllGames();
   const grid = document.getElementById('channel-grid');
   const prompt = document.getElementById('osd-prompt');
   grid.innerHTML = '';
 
+  if (currentMode === 'TV') {
+    prompt.textContent = `> 90S / 2000S RETRO TV BROADCASTS (${RETRO_TV_CHANNELS.length} CHANNELS):`;
+    RETRO_TV_CHANNELS.forEach((ch, idx) => {
+      const chNum = String(idx + 1).padStart(2, '0');
+      const card = document.createElement('div');
+      card.className = 'channel-card';
+      card.innerHTML = `
+        <div class="ch-number">CH ${chNum}</div>
+        <div class="art-box"><img src="${ch.thumb}" onerror="this.style.display='none'"></div>
+        <div class="ch-title">${ch.name}</div>
+        <div class="ch-sys">[${ch.tag}]</div>
+      `;
+      card.onclick = () => launchTVStream(ch, chNum);
+      grid.appendChild(card);
+    });
+    return;
+  }
+
+  const games = await getAllGames();
   if (games.length === 0) {
     prompt.textContent = '> NO SIGNAL — PRESS [+ LOAD ROMS] TO ADD GAMES';
     return;
@@ -153,14 +251,28 @@ async function renderChannels() {
     const card = document.createElement('div');
     card.className = 'channel-card';
 
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const optBtn = document.createElement('button');
+    optBtn.className = 'card-mini-btn';
+    optBtn.textContent = '⋮';
+    optBtn.title = 'Cheats & Settings';
+    optBtn.onclick = (e) => {
+      e.stopPropagation();
+      openGameModal(game);
+    };
+
     const delBtn = document.createElement('button');
-    delBtn.className = 'del-ch';
+    delBtn.className = 'card-mini-btn del';
     delBtn.textContent = 'DEL';
     delBtn.onclick = async (e) => {
       e.stopPropagation();
       await deleteGame(game.name);
       renderChannels();
     };
+
+    actions.append(optBtn, delBtn);
 
     const chLabel = document.createElement('div');
     chLabel.className = 'ch-number';
@@ -182,27 +294,100 @@ async function renderChannels() {
 
     const sys = document.createElement('div');
     sys.className = 'ch-sys';
-    sys.textContent = `[${game.core.toUpperCase()}]`;
+    sys.textContent = `[${(game.customCore && game.customCore !== 'auto' ? game.customCore : game.core).toUpperCase()}]`;
 
-    card.append(delBtn, chLabel, artBox, title, sys);
+    card.append(actions, chLabel, artBox, title, sys);
     card.onclick = () => launchChannel(game, chNum);
     grid.appendChild(card);
   });
 }
-function showChannelMenu() {
-  const frame = document.getElementById('player-frame');
-  frame.innerHTML = '';
+function hideAllViews() {
+  document.getElementById('library-view').style.display = 'none';
+  document.getElementById('surf-view').style.display = 'none';
   document.getElementById('player-view').style.display = 'none';
+  document.getElementById('player-frame').innerHTML = '';
+  staticCanvas.classList.remove('bright-static');
+}
+
+function showChannelMenu() {
+  hideAllViews();
   document.getElementById('library-view').style.display = 'block';
-  document.getElementById('osd-channel').textContent = 'VIDEO-1';
-  document.getElementById('status-left').textContent = 'MENU ► SELECT A CHANNEL';
+  document.getElementById('osd-channel').textContent = currentMode === 'TV' ? 'ANTENNA-TV' : 'VIDEO-1';
+  document.getElementById('status-left').textContent = 'GUIDE ► SELECT A CHANNEL';
+  renderChannels();
+}
+
+async function showStaticSurf() {
+  hideAllViews();
+  staticCanvas.classList.add('bright-static');
+  document.getElementById('surf-view').style.display = 'flex';
+  await updateSurfChannel(0);
+}
+
+async function updateSurfChannel(delta) {
+  const list = currentMode === 'TV' ? RETRO_TV_CHANNELS : await getAllGames();
+  if (list.length === 0) {
+    document.getElementById('surf-ch-num').textContent = 'CH --';
+    document.getElementById('surf-title').textContent = 'NO CHANNELS TUNED';
+    document.getElementById('surf-art').innerHTML = '';
+    return;
+  }
+
+  surfIndex = (surfIndex + delta + list.length) % list.length;
+  const item = list[surfIndex];
+  const chNum = String(surfIndex + 1).padStart(2, '0');
+
+  document.getElementById('osd-channel').textContent = `CH ${chNum}`;
+  document.getElementById('surf-ch-num').textContent = `CH ${chNum}`;
+
+  if (currentMode === 'TV') {
+    document.getElementById('surf-title').textContent = item.name;
+    document.getElementById('surf-art').innerHTML = `<img src="${item.thumb}" onerror="this.style.display='none'">`;
+  } else {
+    document.getElementById('surf-title').textContent = cleanTitle(item.name);
+    document.getElementById('surf-art').innerHTML = item.boxArt
+      ? `<img src="${item.boxArt}">`
+      : `<div class="no-signal">[${item.core.toUpperCase()}]</div>`;
+  }
+}
+
+function launchTVStream(ch, chNum = '01') {
+  hideAllViews();
+  document.getElementById('player-view').style.display = 'flex';
+  document.getElementById('osd-channel').textContent = `CH ${chNum} • ${ch.tag}`;
+  document.getElementById('status-left').textContent = `ON AIR ► ${ch.name}`;
+
+  const embedUrl = 'https://' + 'archive.org/embed/' + ch.embedId + '?autoplay=1';
+  document.getElementById('player-frame').innerHTML = `
+    <iframe src="${embedUrl}" allowfullscreen></iframe>
+  `;
 }
 
 function launchChannel(gameObj, chNum = '01') {
   activeGame = gameObj;
-  const forced = document.getElementById('core-select').value;
-  const coreToUse = (forced !== 'auto') ? forced : (gameObj.core === 'gbc' ? 'gb' : gameObj.core);
-  const selectedShader = document.getElementById('shader-select').value;
+  hideAllViews();
+
+  const globalCore = document.getElementById('core-select').value;
+  let coreToUse = gameObj.core === 'gbc' ? 'gb' : gameObj.core;
+  if (gameObj.customCore && gameObj.customCore !== 'auto') coreToUse = gameObj.customCore;
+  if (globalCore !== 'auto') coreToUse = globalCore;
+
+  const globalShader = document.getElementById('shader-select').value;
+  const shaderToUse = (gameObj.customShader && gameObj.customShader !== 'global')
+    ? gameObj.customShader
+    : globalShader;
+
+  // Format per-game cheat codes for EmulatorJS
+  const formattedCheats = (gameObj.cheats || '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => {
+      const parts = line.split(':');
+      return parts.length > 1
+        ? { desc: parts[0].trim(), code: parts[1].trim(), checked: true }
+        : { desc: 'Cheat', code: parts[0].trim(), checked: true };
+    });
 
   const romBlob = new Blob([gameObj.data]);
   const romUrl = URL.createObjectURL(romBlob);
@@ -210,16 +395,12 @@ function launchChannel(gameObj, chNum = '01') {
   const cdnHost = 'cdn.' + 'emulatorjs.org';
   const cdnBase = 'https://' + cdnHost + '/stable/data/';
 
-  document.getElementById('library-view').style.display = 'none';
   document.getElementById('player-view').style.display = 'flex';
   document.getElementById('osd-channel').textContent = `CH ${chNum} • ${coreToUse.toUpperCase()}`;
   document.getElementById('status-left').textContent = `PLAY ► ${cleanTitle(gameObj.name)}`;
 
-  const frame = document.getElementById('player-frame');
-  frame.innerHTML = '';
-
   const iframe = document.createElement('iframe');
-  frame.appendChild(iframe);
+  document.getElementById('player-frame').appendChild(iframe);
 
   const doc = iframe.contentWindow.document;
   doc.open();
@@ -237,9 +418,10 @@ function launchChannel(gameObj, chNum = '01') {
         window.EJS_gameName = ${JSON.stringify(gameObj.name)};
         window.EJS_gameUrl = '${romUrl}';
         ${biosUrl ? `window.EJS_biosUrl = '${biosUrl}';` : ''}
+        ${formattedCheats.length ? `window.EJS_cheats = ${JSON.stringify(formattedCheats)};` : ''}
         window.EJS_pathtodata = '${cdnBase}';
         window.EJS_defaultOptions = {
-          'shader': '${selectedShader}'
+          'shader': '${shaderToUse}'
         };
       <\/script>
       <script src="${cdnBase}loader.js"><\/script>
@@ -249,47 +431,45 @@ function launchChannel(gameObj, chNum = '01') {
   doc.close();
 }
 
+// Mode Toggle (GAME <-> TV)
+document.getElementById('btn-mode-toggle').onclick = () => {
+  currentMode = currentMode === 'GAME' ? 'TV' : 'GAME';
+  const btn = document.getElementById('btn-mode-toggle');
+  btn.textContent = `MODE: ${currentMode}`;
+  btn.classList.toggle('tv-active', currentMode === 'TV');
+  surfIndex = 0;
+  showChannelMenu();
+};
+
+document.getElementById('btn-surf').onclick = showStaticSurf;
+document.getElementById('btn-channels').onclick = showChannelMenu;
 document.getElementById('btn-add-roms').onclick = () => document.getElementById('rom-input').click();
 document.getElementById('btn-bios').onclick = () => document.getElementById('bios-input').click();
-document.getElementById('btn-channels').onclick = showChannelMenu;
 
 document.getElementById('rom-input').addEventListener('change', async (e) => {
   const files = Array.from(e.target.files);
   if (!files.length) return;
+  currentMode = 'GAME';
+  document.getElementById('btn-mode-toggle').textContent = 'MODE: GAME';
+  document.getElementById('btn-mode-toggle').classList.remove('tv-active');
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     const core = detectCore(file.name);
     document.getElementById('status-left').textContent = `TUNING (${i + 1}/${files.length}): ${file.name}...`;
-
     const arrayBuffer = await file.arrayBuffer();
     const boxArt = await fetchBoxArt(file.name, core);
-
-    await saveGame({
-      name: file.name,
-      core: core,
-      data: arrayBuffer,
-      boxArt: boxArt
-    });
+    await saveGame({ name: file.name, core: core, data: arrayBuffer, boxArt: boxArt });
   }
 
   document.getElementById('status-left').textContent = `ADDED ${files.length} CHANNEL(S)`;
   showChannelMenu();
-  renderChannels();
   e.target.value = '';
 });
 
 document.getElementById('bios-input').addEventListener('change', (e) => {
   biosFile = e.target.files[0] || null;
-  if (biosFile) {
-    document.getElementById('status-left').textContent = `BIOS LOADED: ${biosFile.name}`;
-  }
-});
-
-document.getElementById('shader-select').addEventListener('change', () => {
-  if (activeGame && document.getElementById('player-view').style.display === 'flex') {
-    launchChannel(activeGame);
-  }
+  if (biosFile) document.getElementById('status-left').textContent = `BIOS LOADED: ${biosFile.name}`;
 });
 
 document.getElementById('btn-backup').onclick = () => {
@@ -300,22 +480,15 @@ document.getElementById('btn-backup').onclick = () => {
   const req = indexedDB.open('EmulatorJS-saves');
   req.onsuccess = (event) => {
     const db = event.target.result;
-    if (!db.objectStoreNames.contains('saves')) {
-      document.getElementById('status-left').textContent = 'NO IN-GAME SAVE FOUND YET';
-      return;
-    }
+    if (!db.objectStoreNames.contains('saves')) return;
     const tx = db.transaction('saves', 'readonly');
     const store = tx.objectStore('saves');
     const getAll = store.getAll();
     const getKeys = store.getAllKeys();
-
     getAll.onsuccess = () => {
       getKeys.onsuccess = () => {
         const idx = getKeys.result.findIndex(k => k.includes(activeGame.name));
-        if (idx === -1 || !getAll.result[idx]) {
-          document.getElementById('status-left').textContent = 'SAVE INSIDE THE GAME FIRST';
-          return;
-        }
+        if (idx === -1 || !getAll.result[idx]) return;
         const blob = new Blob([getAll.result[idx]], { type: 'application/octet-stream' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -329,9 +502,49 @@ document.getElementById('btn-backup').onclick = () => {
   };
 };
 
-window.addEventListener('keydown', (e) => {
+// Keyboard & USB Controller Surfing Controls
+window.addEventListener('keydown', async (e) => {
   if (e.key === 'Escape') showChannelMenu();
+  if (document.getElementById('surf-view').style.display === 'flex') {
+    if (e.key === 'ArrowUp') updateSurfChannel(-1);
+    if (e.key === 'ArrowDown') updateSurfChannel(1);
+    if (e.key === 'Enter') {
+      const list = currentMode === 'TV' ? RETRO_TV_CHANNELS : await getAllGames();
+      if (list[surfIndex]) {
+        const chNum = String(surfIndex + 1).padStart(2, '0');
+        currentMode === 'TV' ? launchTVStream(list[surfIndex], chNum) : launchChannel(list[surfIndex], chNum);
+      }
+    }
+  }
 });
 
-renderChannels();
+// Poll USB Controller D-Pad / Analog Stick for Static Surfing
+let lastPadMove = 0;
+function pollGamepad() {
+  if (document.getElementById('surf-view').style.display === 'flex') {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad = pads[0];
+    const now = Date.now();
+    if (pad && now - lastPadMove > 220) {
+      const up = (pad.buttons[12] && pad.buttons[12].pressed) || pad.axes[1] < -0.5;
+      const down = (pad.buttons[13] && pad.buttons[13].pressed) || pad.axes[1] > 0.5;
+      const launch = (pad.buttons[0] && pad.buttons[0].pressed) || (pad.buttons[9] && pad.buttons[9].pressed);
+      if (up) { updateSurfChannel(-1); lastPadMove = now; }
+      if (down) { updateSurfChannel(1); lastPadMove = now; }
+      if (launch) {
+        lastPadMove = now;
+        (async () => {
+          const list = currentMode === 'TV' ? RETRO_TV_CHANNELS : await getAllGames();
+          if (list[surfIndex]) {
+            const chNum = String(surfIndex + 1).padStart(2, '0');
+            currentMode === 'TV' ? launchTVStream(list[surfIndex], chNum) : launchChannel(list[surfIndex], chNum);
+          }
+        })();
+      }
+    }
+  }
+  requestAnimationFrame(pollGamepad);
+}
+pollGamepad();
 
+showChannelMenu();
