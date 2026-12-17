@@ -15,8 +15,10 @@
 
       <div class="osd-header">
         <span class="osd-title">[TRINITRONIX TV]</span>
+        <button class="osd-btn mode-btn" id="btn-mode-toggle">MODE: GAME</button>
         <button class="osd-btn" id="btn-add-roms">+ LOAD ROMS</button>
-        <button class="osd-btn" id="btn-channels">CHANNELS [ESC]</button>
+        <button class="osd-btn" id="btn-surf">STATIC SURF</button>
+        <button class="osd-btn" id="btn-channels">GUIDE [ESC]</button>
         <button class="osd-btn" id="btn-bios">BIOS</button>
         <button class="osd-btn" id="btn-backup">SAVE .SAV</button>
 
@@ -47,19 +49,76 @@
       </div>
 
       <div class="tv-body">
+        <!-- Channel Guide Grid (Game Mode & TV Mode) -->
         <div id="library-view">
           <div class="osd-prompt" id="osd-prompt">&gt; PRESS [+ LOAD ROMS] TO TUNE GAME CHANNELS</div>
           <div class="channel-grid" id="channel-grid"></div>
         </div>
 
+        <!-- Full-Screen Static Channel Surfing View -->
+        <div id="surf-view">
+          <div class="surf-box">
+            <div class="surf-ch" id="surf-ch-num">CH 01</div>
+            <div class="surf-art" id="surf-art"></div>
+            <div class="surf-title" id="surf-title">NO CHANNELS TUNED</div>
+            <div class="surf-sub" id="surf-sub">[UP/DOWN] CHANGE CHANNEL • [ENTER] WATCH/PLAY</div>
+          </div>
+        </div>
+
+        <!-- Active Game or Retro TV Stream Player -->
         <div id="player-view">
           <div class="player-frame" id="player-frame"></div>
         </div>
       </div>
 
+      <!-- Per-Game Settings & Cheats Popup Modal -->
+      <div id="game-modal" class="modal-backdrop">
+        <div class="modal-window">
+          <div class="modal-header">
+            <span id="modal-game-title">GAME SETTINGS</span>
+            <button class="osd-btn" id="btn-close-modal">[X]</button>
+          </div>
+          <div class="modal-body">
+            <label>OVERRIDE SYSTEM CORE:</label>
+            <select class="osd-select" id="modal-core">
+              <option value="auto">AUTO-DETECT</option>
+              <option value="gb">GB / GBC</option>
+              <option value="gba">GBA</option>
+              <option value="nes">NES</option>
+              <option value="snes">SNES</option>
+              <option value="n64">N64</option>
+              <option value="nds">NINTENDO DS</option>
+              <option value="psx">PS1</option>
+              <option value="segaGG">GAME GEAR</option>
+              <option value="segaMD">GENESIS</option>
+              <option value="sega32x">SEGA 32X</option>
+              <option value="segaCD">SEGA CD</option>
+              <option value="segaSaturn">SATURN</option>
+            </select>
+
+            <label>PER-GAME CRT FILTER:</label>
+            <select class="osd-select" id="modal-shader">
+              <option value="global">USE TOP MENU FILTER</option>
+              <option value="disabled">OFF (ZERO LAG)</option>
+              <option value="crt-easymode.glslp">CRT SCANLINES</option>
+              <option value="crt-geom.glslp">CRT CURVED</option>
+              <option value="2xScaleHQ.glslp">2X SMOOTH</option>
+            </select>
+
+            <label>CHEAT CODES (ONE PER LINE — NAME:CODE):</label>
+            <textarea id="modal-cheats" rows="4" placeholder="Infinite Lives:7E0DBE63&#10;Super Jump:7E001901"></textarea>
+
+            <div class="modal-actions">
+              <button class="osd-btn active" id="btn-save-modal">SAVE & LAUNCH</button>
+              <button class="osd-btn" id="btn-refetch-art">RE-FETCH BOX ART</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="osd-footer">
         <span id="status-left">PLAY ► READY</span>
-        <span>[ESC] RETURN TO TV MENU</span>
+        <span>[ESC] GUIDE • [UP/DOWN] SURF CHANNELS</span>
       </div>
 
       <input type="file" id="rom-input" multiple accept=".gb,.gbc,.gba,.nes,.sfc,.smc,.z64,.n64,.v64,.nds,.md,.gen,.bin,.gg,.32x,.chd,.iso,.pbp,.cue,.zip" />
