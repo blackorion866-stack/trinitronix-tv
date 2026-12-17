@@ -1,9 +1,15 @@
 const staticCanvas = document.getElementById('tv-static');
 const sCtx = staticCanvas.getContext('2d');
-staticCanvas.width = 320;
-staticCanvas.height = 240;
+staticCanvas.width = 240;
+staticCanvas.height = 180;
+
+let staticAnimActive = true;
 
 function drawStatic() {
+  if (!staticAnimActive) {
+    requestAnimationFrame(drawStatic);
+    return;
+  }
   const imgData = sCtx.createImageData(staticCanvas.width, staticCanvas.height);
   const data = imgData.data;
   for (let i = 0; i < data.length; i += 4) {
@@ -61,6 +67,7 @@ function setStaticSound(active) {
 }
 
 function triggerZap() {
+  staticAnimActive = true;
   staticCanvas.classList.add('zap-snow');
   if (staticSoundEnabled) {
     initStaticAudio();
@@ -89,7 +96,7 @@ const TV_CHANNELS = [
   { num: '12', name: 'SCI-FI CHANNEL', cat: 'ACTION', query: 'title:("Sci-Fi Channel") AND (bumpers OR promos) AND (1998 OR 1999 OR 2000)' },
   { num: '13', name: 'VH1', cat: 'MUSIC', query: 'title:(VH1) AND ("Pop Up Video" OR commercials) AND (1999 OR 2000)' },
   { num: '14', name: 'ESPN SPORTSCENTER', cat: 'ADS', query: 'title:(SportsCenter) AND (1998 OR 1999 OR 2000) AND ESPN' },
-    { num: '15', name: '90S GAME PROMOS', cat: 'ADS', query: '(Nintendo OR PlayStation OR Sega OR E3) AND (commercials OR VHS OR promo) AND (1998 OR 1999 OR 2000)' },
+  { num: '15', name: '90S GAME PROMOS', cat: 'ADS', query: '(Nintendo OR PlayStation OR Sega OR E3) AND (commercials OR VHS OR promo) AND (1998 OR 1999 OR 2000)' },
   { num: '16', name: '90S/00S TV ADS', cat: 'ADS', query: 'title:(commercials) AND (1998 OR 1999 OR 2000) AND VHS' }
 ];
 
@@ -227,6 +234,7 @@ async function tuneTV(index) {
       video.muted = true;
       video.play();
     });
+    staticAnimActive = false;
   });
 
   video.addEventListener('error', () => {
@@ -451,6 +459,7 @@ async function renderGuide() {
 
 function hideStages() {
   stopActiveTV();
+  staticAnimActive = true;
   document.getElementById('guide-stage').style.display = 'none';
   document.getElementById('surf-stage').style.display = 'none';
   document.getElementById('game-stage').style.display = 'none';
@@ -515,6 +524,12 @@ function launchGame(gameObj, chNum = '01') {
   activeGame = gameObj;
   hideStages();
   triggerZap();
+
+  setTimeout(() => {
+    if (document.getElementById('game-stage').style.display === 'block') {
+      staticAnimActive = false;
+    }
+  }, 360);
 
   const globalCore = document.getElementById('core-select').value;
   let core = gameObj.core === 'gbc' ? 'gb' : gameObj.core;
