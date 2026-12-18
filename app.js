@@ -95,10 +95,11 @@ const TV_CHANNELS = [
   { num: '11', name: 'COMEDY CENTRAL', cat: 'ADS', query: 'title:("Comedy Central") AND (commercials OR promos) AND (1998 OR 1999 OR 2000)' },
   { num: '12', name: 'SCI-FI CHANNEL', cat: 'ACTION', query: 'title:("Sci-Fi Channel") AND (bumpers OR promos) AND (1998 OR 1999 OR 2000)' },
   { num: '13', name: 'VH1', cat: 'MUSIC', query: 'title:(VH1) AND ("Pop Up Video" OR commercials) AND (1999 OR 2000)' },
-  { num: '14', name: 'ESPN SPORTSCENTER', cat: 'ADS', query: 'title:(SportsCenter) AND (1998 OR 1999 OR 2000) AND ESPN' },
+  { num: '14', name: 'ESPN SPORTSCENTER', cat: 'ADS', query: '(ESPN OR SportsCenter) AND (1998 OR 1999 OR 2000 OR highlights OR commercials)' },
   { num: '15', name: '90S GAME PROMOS', cat: 'ADS', query: '(Nintendo OR PlayStation OR Sega OR E3) AND (commercials OR VHS OR promo) AND (1998 OR 1999 OR 2000)' },
-  { num: '16', name: '90S/00S TV ADS', cat: 'ADS', query: 'title:(commercials) AND (1998 OR 1999 OR 2000) AND VHS' }
-];
+  { num: '16', name: '90S/00S TV ADS', cat: 'ADS', query: 'title:(commercials) AND (1998 OR 1999 OR 2000) AND VHS' },
+  { num: '17', name: '4KIDS TV', cat: '4KIDS', query: '("4Kids TV" OR "Fox Box") AND (promos OR bumpers OR commercials) AND (2002 OR 2003 OR 2004 OR 2005 OR 2006)' }
+
 
 let biosFile = null;
 let activeGame = null;
@@ -110,6 +111,12 @@ let editingGame = null;
 let activeTVVideo = null;
 let tuneTicket = 0;
 const liveArchiveCache = {};
+const playedClips = new Set();
+let gameIndex = 0;
+const BLOCK_FILTER = /latino|español|australia|ytp|poop|goanimate|vyond|caillou|parody|200[7-9]|201\d|202\d/i;
+const getDaypart = () => { const h = new Date().getHours(); return h >= 6 && h < 12 ? ['MORNING', 'morning'] : h >= 12 && h < 20 ? ['AFTERNOON', 'afternoon'] : ['LATE NIGHT', 'midnight']; };
+const tickClock = () => { const el = document.getElementById('osd-clock'); if (el) el.textContent = `${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • ${getDaypart()[0]}`; };
+setInterval(tickClock, 1000); tickClock();
 
 function getFilteredTVChannels() {
   if (currentCat === 'ALL') return TV_CHANNELS;
@@ -149,10 +156,9 @@ async function resolveChannelStream(ch) {
   if (liveArchiveCache[ch.num] && liveArchiveCache[ch.num].length > 0) {
     return liveArchiveCache[ch.num];
   }
-
   const archiveHost = 'archive.' + 'org';
-  const q = `(${ch.query}) AND mediatype:movies AND (language:eng OR language:English) NOT language:spa NOT language:Spanish`;
-  const searchUrl = 'https://' + archiveHost + '/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=title&rows=8&output=json';
+  const q = `(${ch.query}) AND year:[1995 TO 2006] AND (${getDaypart()[1]} OR commercials) AND mediatype:movies AND (language:eng OR language:English) NOT language:spa NOT language:Spanish`;
+
 
   try {
     const res = await fetch(searchUrl);
@@ -161,7 +167,7 @@ async function resolveChannelStream(ch) {
     const validStreams = [];
 
     for (const doc of docs.slice(0, 4)) {
-      if (/latino|español|castellano|australia|australian|2018|2019|2020|2021|2022|2023|2024|let's play|gameplay/i.test(doc.title || '')) continue;
+         if (BLOCK_FILTER.test(doc.title || '')) continue;
       const metaRes = await fetch('https://' + archiveHost + '/metadata/' + doc.identifier + '/files');
       const meta = await metaRes.json();
       const mp4s = (meta.result || []).filter(f => f.name && f.name.endsWith('.mp4') && !f.name.includes('_512kb'));
@@ -211,7 +217,10 @@ async function tuneTV(index) {
     return;
   }
 
-  const slot = streams.at(Math.floor(Date.now() / 3600000) % streams.length);
+    let unplayed = streams.filter(s => !playedClips.has(s.url));
+  if (!unplayed.length) { streams.forEach(s => playedClips.delete(s.url)); unplayed = streams; }
+  const slot = unplayed[Math.floor(Math.random() * unplayed.length)];
+  playedClips.add(slot.url);
   document.getElementById('status-bar').textContent = `ON AIR ► CH ${ch.num} ${ch.name}`;
 
   stopActiveTV();
@@ -219,7 +228,7 @@ async function tuneTV(index) {
   activeTVVideo = video;
   video.src = slot.url;
   video.autoplay = true;
-  video.loop = true;
+  video.loop = false;
   video.playsInline = true;
   video.preload = 'auto';
   video.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none;';
@@ -227,8 +236,7 @@ async function tuneTV(index) {
   video.addEventListener('loadedmetadata', () => {
     if (myTicket !== tuneTicket) return;
     if (video.duration && isFinite(video.duration) && video.duration > 30) {
-      const nowSec = Math.floor(Date.now() / 1000);
-      video.currentTime = nowSec % Math.floor(video.duration);
+            video.currentTime = Math.random() * (video.duration * 0.75);
     }
     video.play().catch(() => {
       video.muted = true;
@@ -237,12 +245,10 @@ async function tuneTV(index) {
     staticAnimActive = false;
   });
 
-  video.addEventListener('error', () => {
-    if (myTicket === tuneTicket && streams.length > 1) {
-      const backup = streams.at((streams.indexOf(slot) + 1) % streams.length);
-      video.src = backup.url;
-    }
-  });
+     video.addEventListener('ended', () => {
+      if (myTicket === tuneTicket && currentMode === 'TV') tuneTV(tvIndex);
+    });
+
 
   stage.appendChild(video);
 
@@ -270,8 +276,9 @@ const LIBRETRO_REPOS = {
 function detectCore(fileName) {
   const forced = document.getElementById('core-select').value;
   if (forced !== 'auto') return forced;
-  const ext = fileName.split('.').pop().toLowerCase();
+   const ext = fileName.split('.').pop().toLowerCase();
   if (ext === 'gb') return 'gb';
+
   if (ext === 'gbc') return 'gbc';
   if (ext === 'gba') return 'gba';
   if (ext === 'nes') return 'nes';
@@ -282,7 +289,8 @@ function detectCore(fileName) {
   if (ext === 'md' || ext === 'gen' || ext === 'bin') return 'segaMD';
   if (ext === '32x') return 'sega32x';
   if (ext === 'chd' || ext === 'iso' || ext === 'pbp' || ext === 'cue') return 'psx';
-  return 'gb';
+return 'snes';
+
 }
 
 function cleanTitle(fileName) {
@@ -572,15 +580,17 @@ function launchGame(gameObj, chNum = '01') {
 document.getElementById('btn-mode-game').onclick = () => switchMode('GAME');
 document.getElementById('btn-mode-tv').onclick = () => switchMode('TV');
 
-document.getElementById('btn-ch-up').onclick = () => {
-  if (currentMode === 'TV') tuneTV(tvIndex + 1);
-  else if (document.getElementById('surf-stage').style.display === 'flex') updateSurf(1);
-};
+async function stepChannel(dir) {
+  if (currentMode === 'TV') return tuneTV(tvIndex + dir);
+  if (document.getElementById('surf-stage').style.display === 'flex') return updateSurf(dir);
+  const games = await getAllGames();
+  if (!games.length) return;
+  gameIndex = (gameIndex + dir + games.length) % games.length;
+  launchGame(games[gameIndex], String(gameIndex + 1).padStart(2, '0'));
+}
+document.getElementById('btn-ch-up').onclick = () => stepChannel(1);
+document.getElementById('btn-ch-down').onclick = () => stepChannel(-1);
 
-document.getElementById('btn-ch-down').onclick = () => {
-  if (currentMode === 'TV') tuneTV(tvIndex - 1);
-  else if (document.getElementById('surf-stage').style.display === 'flex') updateSurf(-1);
-};
 
 document.querySelectorAll('.pill-btn').forEach(btn => {
   btn.onclick = () => {
