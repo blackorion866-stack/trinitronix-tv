@@ -588,7 +588,7 @@ resolveChannelStream = async function(ch) {
 /* =========================================================
    Guaranteed Button & Emulator Wiring (Re-binds All Controls)
    ========================================================= */
-let activeRomUrl = null;
+activeRomUrl = null;
 function stopEmulator() {
   try { if (window.EJS_emulator && typeof window.EJS_emulator.pause === 'function') window.EJS_emulator.pause(); } catch {}
   if (activeRomUrl) { URL.revokeObjectURL(activeRomUrl); activeRomUrl = null; }
