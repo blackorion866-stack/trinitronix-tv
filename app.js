@@ -630,6 +630,42 @@ document.addEventListener('keydown', e => {
 });
 
 switchMode('GAME');
+launchGame = function(game, chNum) {
+  stopStaticSurf();
+  activeGame = game;
+  currentMode = 'GAME';
+  renderKeypad();
+  flashStatic(300);
+
+  document.getElementById('deck-header').style.display = 'none';
+  document.getElementById('cart-grid').style.display = 'none';
+  document.getElementById('tv-stage').style.display = 'none';
+
+  const emuStage = document.getElementById('emu-stage');
+  emuStage.style.display = 'flex';
+  emuStage.innerHTML = '<div id="ejs-player-box" style="width:100%;height:100%;"></div>';
+
+  document.querySelectorAll('script[data-ejs]').forEach(s => s.remove());
+  const cdnBase = 'https://cdn.' + 'jsdelivr.net' + '/gh/EmulatorJS/EmulatorJS@4.2.1/data/';
+  const shaderMap = { CURVE: 'crt-lottes.glslp', DOT: 'crt-easymode.glslp', APERTURE: 'crt-aperture.glslp', SMOOTH: '2xbrz.glslp' };
+
+  window.EJS_player = '#ejs-player-box';
+  window.EJS_core = game.core;
+  window.EJS_gameName = cleanTitle(game.name);
+  window.EJS_gameUrl = game.blob;
+  window.EJS_biosUrl = biosMap[game.core] || '';
+  window.EJS_pathtodata = cdnBase;
+  window.EJS_startOnLoaded = false;
+  window.EJS_defaultOptions = { shader: shaderMap[document.getElementById('select-crt').value] || '' };
+
+  const script = document.createElement('script');
+  script.src = cdnBase + 'loader.js';
+  script.dataset.ejs = '1';
+  document.body.appendChild(script);
+
+  setOSD('CH ' + chNum, (CORE_LABELS[game.core] || 'ROM') + ' • ' + cleanTitle(game.name));
+  setStatus('PLAYING ► CH ' + chNum + ' ' + cleanTitle(game.name));
+};
 
 
 
