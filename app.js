@@ -722,5 +722,12 @@ document.addEventListener('keydown', e => {
 
 /* Boot into Game Deck mode on load */
 switchMode('GAME');
+window.addEventListener('keydown', ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); stepChannel(ev.key === 'ArrowUp' ? 1 : -1); } });
+const _origLaunch = launchGame;
+launchGame = function(romItem, slotCode) {
+  _origLaunch(romItem, slotCode);
+  const f = document.querySelector('#emu-stage iframe'), p = 'https://cdn.' + 'emulatorjs.org' + '/stable/data/', sh = { CURVE: 'crt-lottes.glslp', DOT: 'crt-easymode.glslp', APERTURE: 'crt-aperture.glslp', SMOOTH: '2xbrz.glslp' }[document.getElementById('select-crt').value] || '';
+  if (f) { const doc = f.contentWindow.document; doc.open(); doc.write(`<!DOCTYPE html><html><body style="margin:0;background:#000"><div id="game" style="width:100vw;height:100vh"></div><script>window.EJS_player='#game';window.EJS_core='${romItem.core}';window.EJS_gameUrl='${URL.createObjectURL(romItem.blob)}';window.EJS_pathtodata='${p}';window.EJS_startOnLoaded=false;window.EJS_defaultOptions={shader:'${sh}'};<\/script><script src="${p}loader.js"><\/script></body></html>`); doc.close(); }
+};
 
 
