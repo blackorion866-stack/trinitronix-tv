@@ -3,55 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TRINITRONIX KV-90XBR</title>
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0;user-select:none}
-    body{background:#090b0d;color:#d8e2dc;font-family:'VT323',monospace;overflow:hidden}
-    .crt-shell{display:grid;grid-template-columns:1fr 245px;width:100vw;height:100vh;padding:8px;gap:8px;background:#121417}
-    .crt-monitor{background:#181a1f;border:2px solid #2b3038;border-radius:16px;padding:8px;display:flex;overflow:hidden}
-    .crt-bezel{flex:1;background:#050706;border:3px solid #22262d;border-radius:24px/16px;position:relative;overflow:hidden}
-    .crt-glass{width:100%;height:100%;position:relative;display:flex;flex-direction:column;padding:12px 16px;background:radial-gradient(circle,#0f1613 0%,#050706 100%)}
-    .osd-bug{position:absolute;top:12px;right:18px;text-align:right;z-index:25;pointer-events:none;text-shadow:0 0 8px rgba(57,255,20,.8)}
-    .osd-brand{font-size:14px;letter-spacing:2px;color:#52b788}.osd-ch{font-size:34px;line-height:.9;color:#39ff14;font-weight:700}
-    .osd-sub{font-size:14px;color:#74c69d}.osd-clock{font-size:13px;color:#95d5b2;margin-top:2px}
-    .deck-header{display:flex;justify-content:space-between;padding-right:175px;padding-bottom:6px;margin-bottom:10px;border-bottom:1px solid #2d6a4f;color:#4cc9f0;font-size:18px;z-index:10}
-    .deck-count{color:#39ff14}
-    .cart-grid{flex:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:max-content;gap:8px;overflow-y:auto;z-index:10}
-    .cart-card{background:rgba(10,16,14,.92);border:1px solid #2d6a4f;border-radius:4px;padding:5px;display:flex;flex-direction:column;cursor:pointer}
-    .cart-card:hover{border-color:#39ff14;box-shadow:0 0 10px rgba(57,255,20,.4)}
-    .cart-ch{font-size:13px;color:#52b788;margin-bottom:3px}.cart-art{width:100%;aspect-ratio:3/4;background:#070a09;border:1px solid #1b4332;overflow:hidden;margin-bottom:5px;display:flex;align-items:center;justify-content:center}
-    .cart-art img{width:100%;height:100%;object-fit:cover}.cart-name{font-size:14px;line-height:1.05;color:#e0fbfc;text-align:center;margin-bottom:2px}
-    .cart-core{font-size:12px;color:#4cc9f0;text-align:center;margin-bottom:4px}
-    .cart-eject{margin-top:auto;background:#1a1f24;border:1px solid #3a424d;color:#adb5bd;font-family:inherit;font-size:12px;cursor:pointer}
-    .emu-stage,.tv-stage{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:8}
-    .emu-frame,.tv-video{width:100%;height:100%;border:none;object-fit:cover}
-    .surf-stage,.guide-modal{position:absolute;inset:0;background:rgba(5,8,7,.88);display:flex;align-items:center;justify-content:center;z-index:30}
-    .surf-card,.guide-box{background:#101513;border:2px solid #39ff14;border-radius:6px;padding:18px;color:#e0fbfc}
-    .scanlines{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,rgba(0,0,0,.3) 3px,rgba(0,0,0,.3) 4px);z-index:20;pointer-events:none}
-    .static-noise{position:absolute;inset:0;opacity:.08;background-image:radial-gradient(#fff 1px,transparent 0);background-size:5px 5px;z-index:19;pointer-events:none}
-    .static-noise.active{opacity:.48}
-    .control-deck{background:#181b20;border:2px solid #2b3038;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
-    .deck-brand-plate{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2e333b;padding-bottom:6px}
-    .brand-name{font-size:22px;letter-spacing:2px;font-weight:700}.model-badge{font-size:12px;padding:1px 5px;border:1px solid #adb5bd}
-    .panel-group{background:#121519;border:1px solid #262a32;border-radius:5px;padding:7px}
-    .panel-label{font-size:13px;letter-spacing:1.5px;color:#8d99ae;margin-bottom:5px}
-    .btn-row-2,.btn-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-    .deck-btn,.key-btn,.pill-btn{background:#1e232a;border:1px solid #363e4a;border-radius:3px;color:#95d5b2;font-family:inherit;font-size:15px;padding:5px 4px;cursor:pointer;text-align:center}
-    .deck-btn.active,.key-btn.active{background:#39ff14;border-color:#39ff14;color:#050806;font-weight:700}
-    .keypad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
-    .pill-row{display:flex;flex-wrap:wrap;gap:4px}.pill-btn{font-size:13px;padding:2px 6px;color:#8d99ae}
-    .pill-btn.active{background:#4cc9f0;border-color:#4cc9f0;color:#050806;font-weight:700}
-    .deck-select{width:100%;margin-top:5px;background:#1a1f25;border:1px solid #343b46;color:#4cc9f0;font-family:inherit;font-size:14px;padding:4px}
-    .status-bar{margin-top:auto;background:#0a0d0c;border:1px solid #2d6a4f;padding:6px;color:#ffd166;font-size:15px;text-align:center}
-  </style>
-  <script>const f=document.createElement('link');f.rel='stylesheet';f.href='https://fonts.'+'googleapis.com'+'/css2?family=VT323&display=swap';document.head.appendChild(f);</script>
+  <title>TRINITRONIX KV-90XBR // Retro CRT TV &amp; Cartridge Deck</title>
+  <link rel="stylesheet" href="style.css?v=4" />
+  <script>
+    const vtFont = document.createElement('link');
+    vtFont.rel = 'stylesheet';
+    vtFont.href = 'https://fonts.' + 'googleapis.com' + '/css2?family=VT323&display=swap';
+    document.head.appendChild(vtFont);
+  </script>
 </head>
 <body>
   <div class="crt-shell">
-    <!-- Left / Center CRT Screen -->
+    <!-- Left / Center Curved CRT Monitor -->
     <main class="crt-monitor">
       <div class="crt-bezel">
-        <div class="crt-glass" id="crt-glass">
+        <div class="crt-glass" id="crt-glass" data-crt="SCANLINES">
           <!-- Top-Right Green Phosphor OSD Bug -->
           <div class="osd-bug">
             <div class="osd-brand">TRINITRONIX</div>
@@ -83,21 +49,21 @@
           <!-- TV Guide Modal (ESC) -->
           <div class="guide-modal" id="guide-modal" style="display: none;">
             <div class="guide-box">
-              <div class="guide-head" style="display:flex;justify-content:space-between;border-bottom:1px solid #2d6a4f;padding-bottom:6px;margin-bottom:8px;color:#39ff14;">
+              <div class="guide-head">
                 <span>TRINITRONIX TV GUIDE &amp; DECK MENU</span>
-                <button class="guide-close" id="btn-guide-close" style="background:#1b2220;border:1px solid #39ff14;color:#39ff14;font-family:inherit;padding:2px 6px;cursor:pointer;">[ESC] CLOSE</button>
+                <button class="guide-close" id="btn-guide-close">[ESC] CLOSE</button>
               </div>
               <div class="guide-body" id="guide-body"></div>
             </div>
           </div>
 
-          <!-- Scanlines & Static Overlay -->
+          <!-- CRT Glass Effects (Click-Through) -->
           <div class="scanlines" id="scanlines"></div>
-          <div class="static-noise" id="static-noise"></div>
+          <div class="crt-vignette"></div>
+          <canvas class="static-canvas" id="static-canvas"></canvas>
         </div>
       </div>
     </main>
-
     <!-- Right Control Deck -->
     <aside class="control-deck">
       <div class="deck-brand-plate">
@@ -164,9 +130,10 @@
           <option value="segaSaturn">SEGA SATURN</option>
         </select>
         <select class="deck-select" id="select-crt">
-          <option value="OFF">CRT FILTER: OFF</option>
-          <option value="SCANLINES">CRT FILTER: SCANLINES</option>
-          <option value="APERTURE">CRT FILTER: TRINITRON APERTURE</option>
+          <option value="SCANLINES">CRT SCANLINES</option>
+          <option value="SMOOTH">2X SMOOTH</option>
+          <option value="APERTURE">TRINITRON APERTURE</option>
+          <option value="OFF">RAW / OFF</option>
         </select>
       </div>
 
@@ -179,6 +146,6 @@
   <input type="file" id="rom-input" multiple accept=".gb,.gbc,.gba,.nes,.sfc,.smc,.z64,.n64,.v64,.nds,.gg,.md,.gen,.bin,.32x,.chd,.iso,.pbp,.cue,.zip" style="display:none;" />
   <input type="file" id="bios-input" accept=".bin,.rom" style="display:none;" />
 
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
