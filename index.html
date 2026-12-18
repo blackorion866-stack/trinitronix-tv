@@ -17,6 +17,7 @@
         <div class="osd-brand">TRINITRONIX</div>
         <div class="osd-ch" id="osd-ch">VIDEO-1</div>
         <div class="osd-sub" id="osd-sub">CARTRIDGE DECK</div>
+        <div class="osd-clock" id="osd-clock">12:00 PM • AFTERNOON</div>
       </div>
 
       <!-- Full-Bleed Native HTML5 Broadcast Stage (Zero YouTube, Zero Play Buttons) -->
@@ -63,6 +64,7 @@
       <!-- Channel Rocker & 16-Channel Keypad -->
       <div class="deck-section">
         <div class="sec-label">CHANNEL TUNER</div>
+        
         <div class="rocker-row">
           <button class="deck-btn big" id="btn-ch-down">CH ▼</button>
           <button class="deck-btn big" id="btn-ch-up">CH ▲</button>
@@ -79,6 +81,7 @@
           <button class="pill-btn" data-cat="ACTION">TOONAMI</button>
           <button class="pill-btn" data-cat="MUSIC">MTV/90S</button>
           <button class="pill-btn" data-cat="ADS">PROMOS</button>
+          <button class="pill-btn" data-cat="4KIDS">4KIDS</button>
         </div>
       </div>
 
@@ -163,15 +166,5 @@
   </div>
 
   <input type="file" id="rom-input" multiple accept=".gb,.gbc,.gba,.nes,.sfc,.smc,.z64,.n64,.v64,.nds,.md,.gen,.bin,.gg,.32x,.chd,.iso,.pbp,.cue,.zip" />
-  <input type="file" id="bios-input" accept=".bin,.rom" />
-
-  <script>
-    const fontStylesheet = document.createElement('link');
-    fontStylesheet.rel = 'stylesheet';
-    fontStylesheet.href = ['https://googleapis.com', '/css2?family=VT323&display=swap'].join('');
-    document.head.appendChild(fontStylesheet);
-  </script>
-  <script src="app.js"></script>
-</body>
-</html>
+ <link rel="stylesheet" href="https://googleapis.com">
 
