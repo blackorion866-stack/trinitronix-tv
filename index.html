@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TRINITRONIX KV-90XBR // Retro CRT TV &amp; Cartridge Deck</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=6" />
   <script>
     const vtFont = document.createElement('link');
     vtFont.rel = 'stylesheet';
@@ -14,10 +14,10 @@
 </head>
 <body>
   <div class="crt-shell">
-    <!-- Left / Center Curved CRT Monitor -->
+    <!-- Left / Center Curved CRT Screen -->
     <main class="crt-monitor">
       <div class="crt-bezel">
-        <div class="crt-glass" id="crt-glass" data-crt="SCANLINES">
+        <div class="crt-glass" id="crt-glass" data-crt="CURVE">
           <!-- Top-Right Green Phosphor OSD Bug -->
           <div class="osd-bug">
             <div class="osd-brand">TRINITRONIX</div>
@@ -40,11 +40,6 @@
 
           <!-- Live Cable TV Stage -->
           <section class="tv-stage" id="tv-stage" style="display: none;"></section>
-
-          <!-- Channel Surf Overlay -->
-          <section class="surf-stage" id="surf-stage" style="display: none;">
-            <div class="surf-card" id="surf-card"></div>
-          </section>
 
           <!-- TV Guide Modal (ESC) -->
           <div class="guide-modal" id="guide-modal" style="display: none;">
@@ -130,9 +125,11 @@
           <option value="segaSaturn">SEGA SATURN</option>
         </select>
         <select class="deck-select" id="select-crt">
-          <option value="SCANLINES">CRT SCANLINES</option>
-          <option value="SMOOTH">2X SMOOTH</option>
+          <option value="CURVE">CRT CURVE + SCANLINES</option>
+          <option value="DOT">DOT TRIAD / SHADOW MASK</option>
           <option value="APERTURE">TRINITRON APERTURE</option>
+          <option value="SMOOTH">2X SMOOTH</option>
+          <option value="CLEAR">CLEAR / SHARP PIXELS</option>
           <option value="OFF">RAW / OFF</option>
         </select>
       </div>
@@ -146,21 +143,7 @@
   <input type="file" id="rom-input" multiple accept=".gb,.gbc,.gba,.nes,.sfc,.smc,.z64,.n64,.v64,.nds,.gg,.md,.gen,.bin,.32x,.chd,.iso,.pbp,.cue,.zip" style="display:none;" />
   <input type="file" id="bios-input" accept=".bin,.rom" style="display:none;" />
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
-  <script>
-    const glassEl = document.getElementById('crt-glass');
-    if (glassEl) glassEl.dataset.crt = 'CURVE';
-    const crtSel = document.getElementById('select-crt');
-    if (crtSel) {
-      crtSel.innerHTML = [
-        '<option value="CURVE">CRT CURVE + SCANLINES</option>',
-        '<option value="DOT">DOT TRIAD / SHADOW MASK</option>',
-        '<option value="APERTURE">TRINITRON APERTURE</option>',
-        '<option value="SMOOTH">2X SMOOTH</option>',
-        '<option value="CLEAR">CLEAR / SHARP PIXELS</option>',
-        '<option value="OFF">RAW / OFF</option>'
-      ].join('');
-    }
-  </script>
+
