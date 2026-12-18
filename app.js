@@ -1,55 +1,27 @@
-/* =========================================================
-   TRINITRONIX KV-90XBR // Core TV Tuner & Emulator Engine
-   ========================================================= */
-
-let currentMode = 'GAME';
-let currentCat = 'ALL';
-let tvIndex = 0;
-let gameIndex = 0;
-let staticEnabled = true;
-let isStaticSurfing = false;
-let tuneTicket = 0;
-let activeGame = null;
-let biosMap = {};
+let currentMode = 'GAME', currentCat = 'ALL', tvIndex = 0, gameIndex = 0;
+let staticEnabled = true, isStaticSurfing = false, tuneTicket = 0;
+let activeGame = null, biosMap = {};
 
 const LIBRETRO_REPOS = {
-  gb: 'Nintendo_-_Game_Boy',
-  gbc: 'Nintendo_-_Game_Boy_Color',
-  gba: 'Nintendo_-_Game_Boy_Advance',
-  nes: 'Nintendo_-_Nintendo_Entertainment_System',
-  snes: 'Nintendo_-_Super_Nintendo_Entertainment_System',
-  n64: 'Nintendo_-_Nintendo_64',
-  nds: 'Nintendo_-_Nintendo_DS',
-  segaGG: 'Sega_-_Game_Gear',
-  segaMD: 'Sega_-_Mega_Drive_-_Genesis',
-  sega32x: 'Sega_-_32X',
-  psx: 'Sony_-_PlayStation',
-  segaSaturn: 'Sega_-_Saturn'
+  gb: 'Nintendo_-_Game_Boy', gbc: 'Nintendo_-_Game_Boy_Color', gba: 'Nintendo_-_Game_Boy_Advance',
+  nes: 'Nintendo_-_Nintendo_Entertainment_System', snes: 'Nintendo_-_Super_Nintendo_Entertainment_System',
+  n64: 'Nintendo_-_Nintendo_64', nds: 'Nintendo_-_Nintendo_DS', segaGG: 'Sega_-_Game_Gear',
+  segaMD: 'Sega_-_Mega_Drive_-_Genesis', sega32x: 'Sega_-_32X', psx: 'Sony_-_PlayStation', segaSaturn: 'Sega_-_Saturn'
 };
 
 const CORE_LABELS = {
-  gb: 'GB',
-  gbc: 'GBC',
-  gba: 'GBA',
-  nes: 'NES',
-  snes: 'SNES',
-  n64: 'N64',
-  nds: 'NDS',
-  segaGG: 'SEGAGG',
-  segaMD: 'GENESIS',
-  sega32x: '32X',
-  psx: 'PS1',
-  segaSaturn: 'SATURN'
+  gb: 'GB', gbc: 'GBC', gba: 'GBA', nes: 'NES', snes: 'SNES', n64: 'N64',
+  nds: 'NDS', segaGG: 'SEGAGG', segaMD: 'GENESIS', sega32x: '32X', psx: 'PS1', segaSaturn: 'SATURN'
 };
 
 const TV_CHANNELS = [
-  { num: '01', name: 'TOONAMI', cat: 'TOONAMI', query: 'Toonami AND (bumpers OR promos OR commercials OR TOM OR Moltar) AND (1997 OR 1998 OR 1999 OR 2000 OR 2001 OR 2002)' },
-  { num: '02', name: 'CARTOON NETWORK', cat: 'TOONS', query: '"Cartoon Network" AND (bumpers OR promos OR commercials OR Cartoon Cartoons) AND (1996 OR 1997 OR 1998 OR 1999 OR 2000 OR 2001)' },
-  { num: '03', name: 'ADULT SWIM', cat: 'TOONS', query: '"Adult Swim" AND (bumpers OR promos OR commercials) AND (2001 OR 2002 OR 2003 OR 2004 OR 2005 OR 2006)' },
-  { num: '04', name: 'NICKELODEON', cat: 'TOONS', query: 'Nickelodeon AND (bumpers OR promos OR commercials OR SNICK) AND (1995 OR 1996 OR 1997 OR 1998 OR 1999 OR 2000)' },
-  { num: '05', name: 'DISNEY CHANNEL', cat: 'TOONS', query: '"Disney Channel" AND (bumpers OR promos OR commercials OR Zoog) AND (1997 OR 1998 OR 1999 OR 2000 OR 2001 OR 2002)' },
-  { num: '06', name: 'KIDS WB', cat: 'TOONS', query: '"Kids WB" AND (bumpers OR promos OR commercials) AND (1996 OR 1997 OR 1998 OR 1999 OR 2000 OR 2001)' },
-  { num: '07', name: 'FOX KIDS', cat: 'TOONS', query: '"Fox Kids" AND (bumpers OR promos OR commercials) AND (1995 OR 1996 OR 1997 OR 1998 OR 1999 OR 2000)' },
+  { num: '01', name: 'TOONAMI', cat: 'TOONAMI', query: 'Toonami AND (TOM OR Moltar OR bumpers OR promos) NOT "Adult Swim" NOT Nickelodeon' },
+  { num: '02', name: 'CARTOON NETWORK', cat: 'TOONS', query: '"Cartoon Network" AND ("Cartoon Cartoons" OR Dexter OR Powerpuff OR "Johnny Bravo" OR bumpers) NOT Toonami NOT "Adult Swim" NOT Nickelodeon' },
+  { num: '03', name: 'ADULT SWIM', cat: 'TOONS', query: '"Adult Swim" AND (bumpers OR promos OR commercials OR "Space Ghost" OR "Aqua Teen") NOT "Cartoon Cartoons" NOT Nickelodeon' },
+  { num: '04', name: 'NICKELODEON', cat: 'TOONS', query: 'Nickelodeon AND (Rugrats OR SpongeBob OR "Hey Arnold" OR SNICK OR bumpers) NOT Disney NOT "Cartoon Network" NOT "Kids WB"' },
+  { num: '05', name: 'DISNEY CHANNEL', cat: 'TOONS', query: '"Disney Channel" AND (Zoog OR Lizzie OR "Even Stevens" OR "Kim Possible" OR bumpers) NOT Nickelodeon NOT "Kids WB" NOT "Cartoon Network"' },
+  { num: '06', name: 'KIDS WB', cat: 'TOONS', query: '"Kids WB" AND (Pokemon OR Batman OR Animaniacs OR Yu-Gi-Oh OR bumpers) NOT Doug NOT Nickelodeon NOT Disney NOT "Cartoon Network"' },
+  { num: '07', name: 'FOX KIDS', cat: 'TOONS', query: '"Fox Kids" AND ("Power Rangers" OR X-Men OR Spider-Man OR Digimon OR bumpers) NOT Nickelodeon NOT Disney NOT "Kids WB"' },
   { num: '08', name: 'MTV 90S', cat: 'MTV', query: 'MTV AND (commercials OR bumpers OR TRL OR "120 Minutes") AND (1995 OR 1996 OR 1997 OR 1998 OR 1999 OR 2000)' },
   { num: '09', name: 'VH1 RETRO', cat: 'MTV', query: 'VH1 AND (commercials OR bumpers OR "Pop Up Video") AND (1996 OR 1997 OR 1998 OR 1999 OR 2000)' },
   { num: '10', name: 'COMEDY CENTRAL', cat: 'MTV', query: '"Comedy Central" AND (bumpers OR promos OR commercials) AND (1996 OR 1997 OR 1998 OR 1999 OR 2000 OR 2001)' },
@@ -59,36 +31,25 @@ const TV_CHANNELS = [
   { num: '14', name: 'ESPN SPORTSCENTER', cat: 'ADS', query: '(ESPN OR "SportsCenter" OR "This is SportsCenter") AND (commercial OR promo OR broadcast OR 1998 OR 1999 OR 2000)' },
   { num: '15', name: '90S GAME PROMOS', cat: 'ADS', query: '(Nintendo OR PlayStation OR Sega OR E3) AND (commercials OR VHS OR promo) AND (1998 OR 1999 OR 2000)' },
   { num: '16', name: '90S/00S TV ADS', cat: 'ADS', query: 'title:(commercials) AND (1998 OR 1999 OR 2000) AND VHS' },
-  { num: '17', name: '4KIDS TV', cat: '4KIDS', query: '("4Kids TV" OR "Fox Box") AND (promos OR bumpers OR commercials) AND (2002 OR 2003 OR 2004 OR 2005 OR 2006)' }
+  { num: '17', name: '4KIDS TV', cat: '4KIDS', query: '("4Kids TV" OR "Fox Box") AND (promos OR bumpers OR commercials) AND (2002 OR 2003 OR 2004 OR 2005 OR 2006) NOT Nickelodeon' }
 ];
 
 const liveArchiveCache = {};
 const BLOCK_FILTER = /latino|español|castellano|australia|ytp|poop|goanimate|vyond|caillou|parody|200[7-9]|201\d|202\d/i;
 
 function getDaypart() {
-  const h = new Date().getHours();
-  const day = new Date().getDay();
-  if (h >= 6 && h < 12) {
-    return day === 6
-      ? { label: 'SATURDAY MORNING', tag: 'Saturday OR morning' }
-      : { label: 'MORNING', tag: 'morning OR breakfast' };
-  }
-  if (h >= 12 && h < 20) {
-    return { label: 'AFTERNOON', tag: 'afternoon OR bumpers' };
-  }
+  const h = new Date().getHours(), day = new Date().getDay();
+  if (h >= 6 && h < 12) return day === 6 ? { label: 'SATURDAY MORNING', tag: 'Saturday OR morning' } : { label: 'MORNING', tag: 'morning OR breakfast' };
+  if (h >= 12 && h < 20) return { label: 'AFTERNOON', tag: 'afternoon OR bumpers' };
   return { label: 'LATE NIGHT', tag: 'midnight OR late night' };
 }
 
 function tickClock() {
   const el = document.getElementById('osd-clock');
-  if (!el) return;
-  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  el.textContent = `${timeStr} • ${getDaypart().label}`;
+  if (el) el.textContent = `${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • ${getDaypart().label}`;
 }
-
 setInterval(tickClock, 1000);
 tickClock();
-
 setInterval(() => {
   const c = document.getElementById('static-canvas');
   if (!c || (!isStaticSurfing && !c.classList.contains('active'))) return;
@@ -103,9 +64,6 @@ setInterval(() => {
   }
   ctx.putImageData(img, 0, 0);
 }, 55);
-/* =========================================================
-   Fast Parallel Broadcast Resolver & Live Cable Tuner
-   ========================================================= */
 
 function setStatus(msg) {
   const el = document.getElementById('status-bar');
@@ -137,8 +95,7 @@ function stopStaticSurf() {
 }
 
 function getFilteredChannels() {
-  if (currentCat === 'ALL') return TV_CHANNELS;
-  return TV_CHANNELS.filter(ch => ch.cat === currentCat);
+  return currentCat === 'ALL' ? TV_CHANNELS : TV_CHANNELS.filter(ch => ch.cat === currentCat);
 }
 
 async function fetchArchiveList(queryStr, archiveHost) {
@@ -152,7 +109,6 @@ async function resolveChannelStream(ch) {
   if (liveArchiveCache[ch.num] && liveArchiveCache[ch.num].length > 0) {
     return liveArchiveCache[ch.num];
   }
-
   const archiveHost = 'archive.' + 'org';
   const dayTag = getDaypart().tag;
   const baseFilter = `year:[1995 TO 2006] AND mediatype:movies AND (language:eng OR language:English) NOT language:spa NOT language:Spanish`;
@@ -162,7 +118,6 @@ async function resolveChannelStream(ch) {
     if (docs.length < 3) {
       docs = await fetchArchiveList(`(${ch.query}) AND ${baseFilter}`, archiveHost);
     }
-
     const validDocs = docs.filter(d => !BLOCK_FILTER.test(d.title || d.identifier)).slice(0, 10);
 
     const results = await Promise.all(
@@ -174,11 +129,7 @@ async function resolveChannelStream(ch) {
           const mp4 =
             files.find(f => f.name && f.name.toLowerCase().endsWith('.mp4') && !f.name.toLowerCase().includes('_512kb') && Number(f.size || 0) > 1500000) ||
             files.find(f => f.name && f.name.toLowerCase().endsWith('.mp4'));
-          if (!mp4) return null;
-          return {
-            title: doc.title || doc.identifier,
-            url: `https://${archiveHost}/download/${doc.identifier}/${encodeURIComponent(mp4.name)}`
-          };
+          return mp4 ? { title: doc.title || doc.identifier, url: `https://${archiveHost}/download/${doc.identifier}/${encodeURIComponent(mp4.name)}` } : null;
         } catch {
           return null;
         }
@@ -186,16 +137,13 @@ async function resolveChannelStream(ch) {
     );
 
     const streams = results.filter(Boolean);
-    if (streams.length > 0) {
-      liveArchiveCache[ch.num] = streams;
-    }
+    if (streams.length > 0) liveArchiveCache[ch.num] = streams;
     return streams;
   } catch (err) {
     console.warn('Archive lookup failed:', err);
     return [];
   }
 }
-
 async function tuneTV(index, stepOffset = 0) {
   const list = getFilteredChannels();
   if (!list.length) return;
@@ -206,7 +154,7 @@ async function tuneTV(index, stepOffset = 0) {
   const myTicket = ++tuneTicket;
 
   renderKeypad();
-  flashStatic(380);
+  flashStatic(360);
   setOSD(`CH ${ch.num}`, `${ch.name} • TUNING...`);
   setStatus(`TUNING CH ${ch.num} ► ${ch.name}`);
 
@@ -223,7 +171,6 @@ async function tuneTV(index, stepOffset = 0) {
     return;
   }
 
-  /* Synchronized global live broadcast schedule across all devices */
   const epochSec = Math.floor(Date.now() / 1000);
   const blockNumber = Math.floor(epochSec / 900) + stepOffset;
   const chSeed = parseInt(ch.num, 10) * 7;
@@ -249,15 +196,11 @@ async function tuneTV(index, stepOffset = 0) {
   });
 
   video.addEventListener('ended', () => {
-    if (myTicket === tuneTicket && currentMode === 'TV') {
-      tuneTV(tvIndex, stepOffset + 1);
-    }
+    if (myTicket === tuneTicket && currentMode === 'TV') tuneTV(tvIndex, stepOffset + 1);
   });
 
   video.addEventListener('error', () => {
-    if (myTicket === tuneTicket && currentMode === 'TV') {
-      tuneTV(tvIndex, stepOffset + 1);
-    }
+    if (myTicket === tuneTicket && currentMode === 'TV') tuneTV(tvIndex, stepOffset + 1);
   });
 
   stage.appendChild(video);
@@ -283,10 +226,6 @@ function detectCore(fileName) {
   if (ext === 'chd' || ext === 'iso' || ext === 'pbp' || ext === 'cue') return 'psx';
   return 'snes';
 }
-/* =========================================================
-   Libretro Box Art Fetcher, IndexedDB & Keypad / Grid UI
-   ========================================================= */
-
 function cleanTitle(fileName) {
   return fileName
     .replace(/\.[^/.]+$/, '')
@@ -371,7 +310,6 @@ async function deleteGameFromDB(name) {
     tx.onerror = () => reject(tx.error);
   });
 }
-
 async function renderKeypad() {
   const grid = document.getElementById('keypad-grid');
   if (!grid) return;
@@ -415,7 +353,7 @@ async function renderGameDeck() {
 
   if (!games.length) {
     grid.innerHTML = `
-      <div class="empty-deck" style="grid-column:1/-1;text-align:center;margin-top:18vh;font-size:26px;color:#52b788;">
+      <div style="grid-column:1/-1;text-align:center;margin-top:18vh;font-size:26px;color:#52b788;">
         <div>NO CARTRIDGES INSERTED</div>
         <div style="font-size:18px;color:#40916c;margin-top:6px;">CLICK [+ LOAD ROMS] OR SWITCH TO [CABLE TV]</div>
       </div>`;
@@ -464,7 +402,6 @@ async function switchMode(mode) {
 
   document.getElementById('btn-mode-game').classList.toggle('active', mode === 'GAME');
   document.getElementById('btn-mode-tv').classList.toggle('active', mode === 'TV');
-  document.getElementById('surf-stage').style.display = 'none';
 
   const deckHeader = document.getElementById('deck-header');
   const cartGrid = document.getElementById('cart-grid');
@@ -480,6 +417,7 @@ async function switchMode(mode) {
     tvStage.style.display = 'flex';
     tuneTV(tvIndex);
   } else {
+    activeGame = null;
     tvStage.innerHTML = '';
     tvStage.style.display = 'none';
     emuStage.innerHTML = '';
@@ -491,55 +429,34 @@ async function switchMode(mode) {
     renderGameDeck();
   }
 }
-/* =========================================================
-   EmulatorJS Launcher, Controls, Guide Modal & Initialization
-   ========================================================= */
-
 function launchGame(game, chNum) {
   stopStaticSurf();
   activeGame = game;
   currentMode = 'GAME';
   renderKeypad();
-  flashStatic(320);
+  flashStatic(300);
 
   document.getElementById('deck-header').style.display = 'none';
   document.getElementById('cart-grid').style.display = 'none';
   document.getElementById('tv-stage').style.display = 'none';
-  document.getElementById('surf-stage').style.display = 'none';
 
   const emuStage = document.getElementById('emu-stage');
   emuStage.style.display = 'flex';
-  emuStage.innerHTML = '';
-
-  const iframe = document.createElement('iframe');
-  iframe.className = 'emu-frame';
-  iframe.allow = 'autoplay; gamepad; fullscreen';
-  emuStage.appendChild(iframe);
 
   const romUrl = URL.createObjectURL(game.blob);
   const biosUrl = biosMap[game.core] ? URL.createObjectURL(biosMap[game.core]) : null;
-  const cdnHost = 'cdn.' + 'jsdelivr.net';
-  const cdnBase = 'https://' + cdnHost + '/gh/EmulatorJS/EmulatorJS@latest/data/';
+  const cdnBase = 'https://cdn.' + 'jsdelivr.net' + '/gh/EmulatorJS/EmulatorJS@4.2.1/data/';
   const crtVal = document.getElementById('select-crt').value;
-  const shader = crtVal === 'SMOOTH' ? '2xbrz.glslp' : crtVal === 'SCANLINES' ? 'crt-geom.glslp' : crtVal === 'APERTURE' ? 'crt-aperture.glslp' : '';
+  const shaderMap = {
+    CURVE: 'crt-lottes.glslp',
+    DOT: 'crt-easymode.glslp',
+    APERTURE: 'crt-aperture.glslp',
+    SMOOTH: '2xbrz.glslp'
+  };
+  const shader = shaderMap[crtVal] || '';
+  const safeName = cleanTitle(game.name).replace(/'/g, "\\'");
 
-  const doc = iframe.contentWindow.document;
-  doc.open();
-  doc.write('<!DOCTYPE html><html><body style="margin:0;background:#000;overflow:hidden;"><div id="game" style="width:100vw;height:100vh;"></div></body></html>');
-  doc.close();
-
-  const win = iframe.contentWindow;
-  win.EJS_player = '#game';
-  win.EJS_core = game.core;
-  win.EJS_gameName = cleanTitle(game.name);
-  win.EJS_gameUrl = romUrl;
-  if (biosUrl) win.EJS_biosUrl = biosUrl;
-  win.EJS_pathtodata = cdnBase;
-  win.EJS_defaultOptions = { shader };
-
-  const loader = doc.createElement('script');
-  loader.src = cdnBase + 'loader.js';
-  doc.body.appendChild(loader);
+  emuStage.innerHTML = `<iframe class="emu-frame" allow="autoplay; gamepad; fullscreen" srcdoc="<!DOCTYPE html><html><body style='margin:0;background:#000;overflow:hidden'><div id='game' style='width:100vw;height:100vh'></div><script>window.EJS_player='#game';window.EJS_core='${game.core}';window.EJS_gameName='${safeName}';window.EJS_gameUrl='${romUrl}';${biosUrl ? `window.EJS_biosUrl='${biosUrl}';` : ''}window.EJS_pathtodata='${cdnBase}';window.EJS_startOnLoaded=false;window.EJS_defaultOptions={shader:'${shader}'};<\/script><script src='${cdnBase}loader.js'><\/script></body></html>"></iframe>`;
 
   setOSD(`CH ${chNum}`, `${CORE_LABELS[game.core] || 'ROM'} • ${cleanTitle(game.name)}`);
   setStatus(`PLAYING ► CH ${chNum} ${cleanTitle(game.name)}`);
@@ -590,10 +507,6 @@ function openGuide() {
   modal.style.display = 'flex';
 }
 
-/* =========================================================
-   Event Listeners & Boot Sequence
-   ========================================================= */
-
 document.getElementById('btn-mode-game').onclick = () => switchMode('GAME');
 document.getElementById('btn-mode-tv').onclick = () => switchMode('TV');
 document.getElementById('btn-ch-up').onclick = () => stepChannel(1);
@@ -610,9 +523,7 @@ document.querySelectorAll('.pill-btn').forEach(btn => {
   };
 });
 
-document.getElementById('btn-load-roms').onclick = () => {
-  document.getElementById('rom-input').click();
-};
+document.getElementById('btn-load-roms').onclick = () => document.getElementById('rom-input').click();
 
 document.getElementById('rom-input').onchange = async e => {
   const files = Array.from(e.target.files || []);
@@ -622,21 +533,14 @@ document.getElementById('rom-input').onchange = async e => {
   for (const file of files) {
     const core = detectCore(file.name);
     const boxArt = await fetchBoxArt(file.name, core);
-    await saveGameToDB({
-      name: file.name,
-      core,
-      boxArt,
-      blob: file
-    });
+    await saveGameToDB({ name: file.name, core, boxArt, blob: file });
   }
 
   e.target.value = '';
   switchMode('GAME');
 };
 
-document.getElementById('btn-load-bios').onclick = () => {
-  document.getElementById('bios-input').click();
-};
+document.getElementById('btn-load-bios').onclick = () => document.getElementById('bios-input').click();
 
 document.getElementById('bios-input').onchange = e => {
   const file = (e.target.files || [])[0];
@@ -660,7 +564,6 @@ document.getElementById('btn-static-surf').onclick = () => {
     document.getElementById('deck-header').style.display = 'none';
     document.getElementById('cart-grid').style.display = 'none';
     document.getElementById('emu-stage').style.display = 'none';
-    document.getElementById('surf-stage').style.display = 'none';
     if (c) c.classList.add('active');
     setOSD('CH 00', 'STATIC • NO SIGNAL');
     setStatus('STATIC SURF ► SNOW ONLY');
@@ -690,7 +593,7 @@ document.getElementById('btn-save-ram').onclick = () => {
     }
     setStatus(`SAVED .SAV ► ${cleanTitle(activeGame.name)}`);
   } catch {
-    setStatus(`SAVE .SAV ► USE IN-GAME MENU [F1]`);
+    setStatus('SAVE .SAV ► USE IN-GAME MENU [F1]');
   }
 };
 
@@ -710,7 +613,13 @@ document.getElementById('btn-guide-close').onclick = () => {
 };
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    stepChannel(1);
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    stepChannel(-1);
+  } else if (e.key === 'Escape') {
     const modal = document.getElementById('guide-modal');
     if (modal && modal.style.display === 'flex') {
       modal.style.display = 'none';
@@ -720,20 +629,8 @@ document.addEventListener('keydown', e => {
   }
 });
 
-/* Boot into Game Deck mode on load */
 switchMode('GAME');
-window.addEventListener('keydown', ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); stepChannel(ev.key === 'ArrowUp' ? 1 : -1); } });
-const _origLaunch = launchGame;
-launchGame = function(romItem, slotCode) {
-  _origLaunch(romItem, slotCode);
-  const f = document.querySelector('#emu-stage iframe'), p = 'https://cdn.' + 'emulatorjs.org' + '/stable/data/', sh = { CURVE: 'crt-lottes.glslp', DOT: 'crt-easymode.glslp', APERTURE: 'crt-aperture.glslp', SMOOTH: '2xbrz.glslp' }[document.getElementById('select-crt').value] || '';
-  if (f) { const doc = f.contentWindow.document; doc.open(); doc.write(`<!DOCTYPE html><html><body style="margin:0;background:#000"><div id="game" style="width:100vw;height:100vh"></div><script>window.EJS_player='#game';window.EJS_core='${romItem.core}';window.EJS_gameUrl='${URL.createObjectURL(romItem.blob)}';window.EJS_pathtodata='${p}';window.EJS_startOnLoaded=false;window.EJS_defaultOptions={shader:'${sh}'};<\/script><script src="${p}loader.js"><\/script></body></html>`); doc.close(); }
-};
-TV_CHANNELS[0].query = 'Toonami AND (TOM OR Moltar OR bumpers OR promos) NOT "Adult Swim"';
-TV_CHANNELS[1].query = '"Cartoon Network" AND ("Cartoon Cartoons" OR Dexter OR Powerpuff OR Johnny Bravo OR bumpers) NOT Toonami NOT "Adult Swim"';
-TV_CHANNELS[2].query = '"Adult Swim" AND (bumpers OR promos OR commercials) NOT "Cartoon Cartoons" NOT Kids';
-TV_CHANNELS[5].query = '"Kids WB" AND (Pokemon OR Batman OR Animaniacs OR Yu-Gi-Oh OR bumpers) NOT Doug NOT Nickelodeon NOT Disney';
-window.addEventListener('keydown', ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); stepChannel(ev.key === 'ArrowUp' ? 1 : -1); } });
-launchGame = function(romItem, slotCode) { stopStaticSurf(); activeGame = romItem; currentMode = 'GAME'; renderKeypad(); const stage = document.getElementById('emu-stage'), base = 'https://cdn.' + 'jsdelivr.net' + '/gh/EmulatorJS/EmulatorJS@4.2.1/data/'; document.getElementById('deck-header').style.display = document.getElementById('cart-grid').style.display = document.getElementById('tv-stage').style.display = 'none'; stage.style.display = 'flex'; stage.innerHTML = `<iframe class="emu-frame" allow="autoplay;gamepad;fullscreen" srcdoc="<!DOCTYPE html><html><body style='margin:0;background:#000'><div id='game' style='width:100vw;height:100vh'></div><script>EJS_player='#game';EJS_core='${romItem.core}';EJS_gameUrl='${URL.createObjectURL(romItem.blob)}';EJS_pathtodata='${base}';EJS_startOnLoaded=false;<\/script><script src='${base}loader.js'><\/script></body></html>"></iframe>`; setOSD('CH ' + slotCode, cleanTitle(romItem.name)); setStatus('PLAYING ► CH ' + slotCode); };
+
+
 
 
