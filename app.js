@@ -507,135 +507,28 @@ function openGuide() {
   modal.style.display = 'flex';
 }
 
-document.getElementById('btn-mode-game').onclick = () => switchMode('GAME');
-document.getElementById('btn-mode-tv').onclick = () => switchMode('TV');
-document.getElementById('btn-ch-up').onclick = () => stepChannel(1);
-document.getElementById('btn-ch-down').onclick = () => stepChannel(-1);
-
-document.querySelectorAll('.pill-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentCat = btn.dataset.cat;
-    tvIndex = 0;
-    renderKeypad();
-    if (currentMode === 'TV') tuneTV(0);
-  };
-});
-
-document.getElementById('btn-load-roms').onclick = () => document.getElementById('rom-input').click();
-
-document.getElementById('rom-input').onchange = async e => {
-  const files = Array.from(e.target.files || []);
-  if (!files.length) return;
-  setStatus(`LOADING ${files.length} CARTRIDGE(S)...`);
-
-  for (const file of files) {
-    const core = detectCore(file.name);
-    const boxArt = await fetchBoxArt(file.name, core);
-    await saveGameToDB({ name: file.name, core, boxArt, blob: file });
-  }
-
-  e.target.value = '';
-  switchMode('GAME');
-};
-
-document.getElementById('btn-load-bios').onclick = () => document.getElementById('bios-input').click();
-
-document.getElementById('bios-input').onchange = e => {
-  const file = (e.target.files || [])[0];
-  if (!file) return;
-  const sys = document.getElementById('select-system').value;
-  const core = sys !== 'AUTO' ? sys : 'psx';
-  biosMap[core] = file;
-  setStatus(`BIOS LOADED ► ${file.name} (${core.toUpperCase()})`);
-  e.target.value = '';
-};
-
-document.getElementById('btn-static-surf').onclick = () => {
-  isStaticSurfing = !isStaticSurfing;
-  const c = document.getElementById('static-canvas');
-  document.getElementById('btn-static-surf').classList.toggle('active', isStaticSurfing);
-
-  if (isStaticSurfing) {
-    tuneTicket++;
-    document.getElementById('tv-stage').innerHTML = '';
-    document.getElementById('tv-stage').style.display = 'flex';
-    document.getElementById('deck-header').style.display = 'none';
-    document.getElementById('cart-grid').style.display = 'none';
-    document.getElementById('emu-stage').style.display = 'none';
-    if (c) c.classList.add('active');
-    setOSD('CH 00', 'STATIC • NO SIGNAL');
-    setStatus('STATIC SURF ► SNOW ONLY');
-  } else {
-    if (c) c.classList.remove('active');
-    switchMode(currentMode);
-  }
-};
-
-document.getElementById('btn-toggle-static').onclick = e => {
-  staticEnabled = !staticEnabled;
-  e.target.textContent = staticEnabled ? 'STATIC: ON' : 'STATIC: OFF';
-  const c = document.getElementById('static-canvas');
-  if (c && !staticEnabled && !isStaticSurfing) c.classList.remove('active');
-};
-
-document.getElementById('btn-save-ram').onclick = () => {
-  const iframe = document.querySelector('#emu-stage iframe');
-  if (!iframe || !activeGame) {
-    setStatus('NO ACTIVE GAME TO SAVE');
-    return;
-  }
+document.getElementById('btn-mode-game').onclick = () => let activeRomUrl = null;
+function stopEmulator() {
   try {
-    const emu = iframe.contentWindow.EJS_emulator;
-    if (emu && emu.gameManager && typeof emu.gameManager.saveSaveFiles === 'function') {
-      emu.gameManager.saveSaveFiles();
-    }
-    setStatus(`SAVED .SAV ► ${cleanTitle(activeGame.name)}`);
-  } catch {
-    setStatus('SAVE .SAV ► USE IN-GAME MENU [F1]');
-  }
-};
+    if (window.EJS_emulator && typeof window.EJS_emulator.pause === 'function') window.EJS_emulator.pause();
+  } catch {}
+  if (activeRomUrl) { URL.revokeObjectURL(activeRomUrl); activeRomUrl = null; }
+  window.EJS_emulator = null;
+  document.querySelectorAll('script[data-ejs]').forEach(s => s.remove());
+  const stage = document.getElementById('emu-stage');
+  if (stage) stage.innerHTML = '';
+}
 
-document.getElementById('select-crt').onchange = e => {
-  const glass = document.getElementById('crt-glass');
-  if (!glass) return;
-  glass.dataset.crt = e.target.value;
-  if (activeGame) {
-    const chNum = String(gameIndex + 1).padStart(2, '0');
-    launchGame(activeGame, chNum);
-  }
-};
+const _prevSwitchMode = switchMode;
+switchMode = async function(mode) { stopEmulator(); return _prevSwitchMode(mode); };
 
-document.getElementById('btn-guide').onclick = openGuide;
-document.getElementById('btn-guide-close').onclick = () => {
-  document.getElementById('guide-modal').style.display = 'none';
-};
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'ArrowUp') {
-    e.preventDefault();
-    stepChannel(1);
-  } else if (e.key === 'ArrowDown') {
-    e.preventDefault();
-    stepChannel(-1);
-  } else if (e.key === 'Escape') {
-    const modal = document.getElementById('guide-modal');
-    if (modal && modal.style.display === 'flex') {
-      modal.style.display = 'none';
-    } else {
-      openGuide();
-    }
-  }
-});
-
-switchMode('GAME');
 launchGame = function(game, chNum) {
   stopStaticSurf();
+  stopEmulator();
   activeGame = game;
   currentMode = 'GAME';
   renderKeypad();
-  flashStatic(300);
+  flashStatic(280);
 
   document.getElementById('deck-header').style.display = 'none';
   document.getElementById('cart-grid').style.display = 'none';
@@ -645,38 +538,49 @@ launchGame = function(game, chNum) {
   emuStage.style.display = 'flex';
   emuStage.innerHTML = '<div id="ejs-player-box" style="width:100%;height:100%;"></div>';
 
-  document.querySelectorAll('script[data-ejs]').forEach(s => s.remove());
+  activeRomUrl = URL.createObjectURL(game.blob);
   const cdnBase = 'https://cdn.' + 'jsdelivr.net' + '/gh/EmulatorJS/EmulatorJS@4.2.1/data/';
   const shaderMap = { CURVE: 'crt-lottes.glslp', DOT: 'crt-easymode.glslp', APERTURE: 'crt-aperture.glslp', SMOOTH: '2xbrz.glslp' };
 
   window.EJS_player = '#ejs-player-box';
   window.EJS_core = game.core;
   window.EJS_gameName = cleanTitle(game.name);
-  window.EJS_gameUrl = game.blob;
-  window.EJS_biosUrl = biosMap[game.core] || '';
+  window.EJS_gameUrl = activeRomUrl;
+  window.EJS_biosUrl = biosMap[game.core] ? URL.createObjectURL(biosMap[game.core]) : '';
   window.EJS_pathtodata = cdnBase;
   window.EJS_startOnLoaded = false;
   window.EJS_defaultOptions = { shader: shaderMap[document.getElementById('select-crt').value] || '' };
 
   const script = document.createElement('script');
-  script.src = cdnBase + 'loader.js';
+  script.src = cdnBase + 'loader.js?t=' + Date.now();
   script.dataset.ejs = '1';
   document.body.appendChild(script);
 
   setOSD('CH ' + chNum, (CORE_LABELS[game.core] || 'ROM') + ' • ' + cleanTitle(game.name));
   setStatus('PLAYING ► CH ' + chNum + ' ' + cleanTitle(game.name));
 };
-function stopEmulator() {
-  try {
-    if (window.EJS_emulator && typeof window.EJS_emulator.pause === 'function') window.EJS_emulator.pause();
-    if (window.EJS_emulator && window.EJS_emulator.elements && window.EJS_emulator.elements.parent) window.EJS_emulator.elements.parent.innerHTML = '';
-  } catch {}
-  window.EJS_emulator = null;
-  document.querySelectorAll('script[data-ejs]').forEach(s => s.remove());
-}
-const _prevSwitchMode = switchMode;
-switchMode = async function(mode) { stopEmulator(); return _prevSwitchMode(mode); };
 
+/* Keep all 1995-2006 shows, commercials & bumpers; only block rival networks */
+const RIVAL_NETWORK_BAN = {
+  '01': /adult swim|nickelodeon|disney|kids wb|fox kids/i,
+  '02': /toonami|adult swim|nickelodeon|disney|kids wb/i,
+  '03': /cartoon cartoons|nickelodeon|disney|kids wb|fox kids/i,
+  '04': /cartoon network|disney|kids wb|fox kids|toonami/i,
+  '05': /nickelodeon|cartoon network|kids wb|fox kids|toonami/i,
+  '06': /doug|nickelodeon|disney|cartoon network|fox kids/i,
+  '07': /nickelodeon|disney|kids wb|cartoon network/i,
+  '08': /vh1|nickelodeon|disney|cartoon network/i,
+  '09': /mtv|nickelodeon|disney/i,
+  '17': /nickelodeon|disney|cartoon network|adult swim/i
+};
 
-
-
+const _origResolve = resolveChannelStream;
+resolveChannelStream = async function(ch) {
+  const streams = await _origResolve(ch);
+  const ban = RIVAL_NETWORK_BAN[ch.num];
+  if (!ban || !streams.length) return streams;
+  const clean = streams.filter(s => !ban.test(s.title));
+  const finalPool = clean.length >= 2 ? clean : streams;
+  liveArchiveCache[ch.num] = finalPool;
+  return finalPool;
+};
