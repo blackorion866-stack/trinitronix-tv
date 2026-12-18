@@ -507,7 +507,8 @@ function openGuide() {
   modal.style.display = 'flex';
 }
 
-document.getElementById('btn-mode-game').onclick = () => let activeRomUrl = null;
+document.getElementById('btn-mode-game').onclick = () => switchMode('GAME'); 
+let activeRomUrl = null;
 function stopEmulator() {
   try {
     if (window.EJS_emulator && typeof window.EJS_emulator.pause === 'function') window.EJS_emulator.pause();
