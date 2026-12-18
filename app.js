@@ -6,8 +6,8 @@ let currentMode = 'GAME';
 let currentCat = 'ALL';
 let tvIndex = 0;
 let gameIndex = 0;
-let surfIndex = 0;
 let staticEnabled = true;
+let isStaticSurfing = false;
 let tuneTicket = 0;
 let activeGame = null;
 let biosMap = {};
@@ -91,7 +91,7 @@ tickClock();
 
 setInterval(() => {
   const c = document.getElementById('static-canvas');
-  if (!c || !staticEnabled) return;
+  if (!c || (!isStaticSurfing && !c.classList.contains('active'))) return;
   const ctx = c.getContext('2d');
   c.width = 160;
   c.height = 120;
@@ -102,7 +102,7 @@ setInterval(() => {
     img.data[i + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-}, 60);
+}, 55);
 /* =========================================================
    Fast Parallel Broadcast Resolver & Live Cable Tuner
    ========================================================= */
@@ -122,10 +122,18 @@ function setOSD(ch, sub) {
 function flashStatic(ms = 320) {
   const c = document.getElementById('static-canvas');
   if (!c || !staticEnabled) return;
-  c.style.opacity = '0.55';
+  c.classList.add('active');
   setTimeout(() => {
-    c.style.opacity = staticEnabled ? '0.15' : '0';
+    if (!isStaticSurfing) c.classList.remove('active');
   }, ms);
+}
+
+function stopStaticSurf() {
+  isStaticSurfing = false;
+  const btn = document.getElementById('btn-static-surf');
+  if (btn) btn.classList.remove('active');
+  const c = document.getElementById('static-canvas');
+  if (c) c.classList.remove('active');
 }
 
 function getFilteredChannels() {
@@ -192,12 +200,13 @@ async function tuneTV(index, stepOffset = 0) {
   const list = getFilteredChannels();
   if (!list.length) return;
 
+  stopStaticSurf();
   tvIndex = ((index % list.length) + list.length) % list.length;
   const ch = list[tvIndex];
   const myTicket = ++tuneTicket;
 
   renderKeypad();
-  flashStatic(400);
+  flashStatic(380);
   setOSD(`CH ${ch.num}`, `${ch.name} • TUNING...`);
   setStatus(`TUNING CH ${ch.num} ► ${ch.name}`);
 
@@ -214,7 +223,7 @@ async function tuneTV(index, stepOffset = 0) {
     return;
   }
 
-  /* Synchronized global broadcast slot across all devices (15-min live blocks, no repeats) */
+  /* Synchronized global live broadcast schedule across all devices */
   const epochSec = Math.floor(Date.now() / 1000);
   const blockNumber = Math.floor(epochSec / 900) + stepOffset;
   const chSeed = parseInt(ch.num, 10) * 7;
@@ -450,7 +459,8 @@ async function renderGameDeck() {
 async function switchMode(mode) {
   currentMode = mode;
   tuneTicket++;
-  flashStatic(280);
+  stopStaticSurf();
+  flashStatic(260);
 
   document.getElementById('btn-mode-game').classList.toggle('active', mode === 'GAME');
   document.getElementById('btn-mode-tv').classList.toggle('active', mode === 'TV');
@@ -481,37 +491,16 @@ async function switchMode(mode) {
     renderGameDeck();
   }
 }
-
-async function updateSurf(dir) {
-  const games = await getAllGames();
-  if (!games.length) return;
-  surfIndex = (surfIndex + dir + games.length) % games.length;
-  const g = games[surfIndex];
-  const chNum = String(surfIndex + 1).padStart(2, '0');
-  flashStatic(240);
-
-  const card = document.getElementById('surf-card');
-  card.innerHTML = `
-    <div style="font-size:18px;color:#74c69d;">STATIC SURF ► CH ${chNum}</div>
-    <div style="font-size:30px;color:#fff;margin:8px 0;">${cleanTitle(g.name)}</div>
-    <div style="font-size:18px;color:#4cc9f0;margin-bottom:14px;">[${CORE_LABELS[g.core] || g.core.toUpperCase()}]</div>
-    <button class="deck-btn active" id="btn-surf-play">▶ INSERT &amp; PLAY</button>
-  `;
-  document.getElementById('btn-surf-play').onclick = () => {
-    document.getElementById('surf-stage').style.display = 'none';
-    gameIndex = surfIndex;
-    launchGame(g, chNum);
-  };
-}
 /* =========================================================
    EmulatorJS Launcher, Controls, Guide Modal & Initialization
    ========================================================= */
 
 function launchGame(game, chNum) {
+  stopStaticSurf();
   activeGame = game;
   currentMode = 'GAME';
   renderKeypad();
-  flashStatic(350);
+  flashStatic(320);
 
   document.getElementById('deck-header').style.display = 'none';
   document.getElementById('cart-grid').style.display = 'none';
@@ -536,31 +525,33 @@ function launchGame(game, chNum) {
 
   const doc = iframe.contentWindow.document;
   doc.open();
-  doc.write(`<!DOCTYPE html><html><body style="margin:0;background:#000;overflow:hidden;">
-    <div id="game" style="width:100vw;height:100vh;"></div>
-    <script>
-      window.EJS_player = '#game';
-      window.EJS_core = '${game.core}';
-      window.EJS_gameName = '${cleanTitle(game.name).replace(/'/g, "\\'")}';
-      window.EJS_gameUrl = '${romUrl}';
-      ${biosUrl ? `window.EJS_biosUrl = '${biosUrl}';` : ''}
-      window.EJS_pathtodata = '${cdnBase}';
-      window.EJS_defaultOptions = { 'shader': '${shader}' };
-    <\/script>
-    <script src="${cdnBase}loader.js"><\/script>
-  </body></html>`);
+  doc.write('<!DOCTYPE html><html><body style="margin:0;background:#000;overflow:hidden;"><div id="game" style="width:100vw;height:100vh;"></div></body></html>');
   doc.close();
+
+  const win = iframe.contentWindow;
+  win.EJS_player = '#game';
+  win.EJS_core = game.core;
+  win.EJS_gameName = cleanTitle(game.name);
+  win.EJS_gameUrl = romUrl;
+  if (biosUrl) win.EJS_biosUrl = biosUrl;
+  win.EJS_pathtodata = cdnBase;
+  win.EJS_defaultOptions = { shader };
+
+  const loader = doc.createElement('script');
+  loader.src = cdnBase + 'loader.js';
+  doc.body.appendChild(loader);
 
   setOSD(`CH ${chNum}`, `${CORE_LABELS[game.core] || 'ROM'} • ${cleanTitle(game.name)}`);
   setStatus(`PLAYING ► CH ${chNum} ${cleanTitle(game.name)}`);
 }
 
 async function stepChannel(dir) {
+  if (isStaticSurfing) {
+    stopStaticSurf();
+    return switchMode(currentMode);
+  }
   if (currentMode === 'TV') {
     return tuneTV(tvIndex + dir);
-  }
-  if (document.getElementById('surf-stage').style.display === 'flex') {
-    return updateSurf(dir);
   }
   const games = await getAllGames();
   if (!games.length) return;
@@ -657,23 +648,50 @@ document.getElementById('bios-input').onchange = e => {
   e.target.value = '';
 };
 
-document.getElementById('btn-static-surf').onclick = async () => {
-  const games = await getAllGames();
-  if (!games.length) {
-    setStatus('NO CARTRIDGES TO SURF');
-    return;
+document.getElementById('btn-static-surf').onclick = () => {
+  isStaticSurfing = !isStaticSurfing;
+  const c = document.getElementById('static-canvas');
+  document.getElementById('btn-static-surf').classList.toggle('active', isStaticSurfing);
+
+  if (isStaticSurfing) {
+    tuneTicket++;
+    document.getElementById('tv-stage').innerHTML = '';
+    document.getElementById('tv-stage').style.display = 'flex';
+    document.getElementById('deck-header').style.display = 'none';
+    document.getElementById('cart-grid').style.display = 'none';
+    document.getElementById('emu-stage').style.display = 'none';
+    document.getElementById('surf-stage').style.display = 'none';
+    if (c) c.classList.add('active');
+    setOSD('CH 00', 'STATIC • NO SIGNAL');
+    setStatus('STATIC SURF ► SNOW ONLY');
+  } else {
+    if (c) c.classList.remove('active');
+    switchMode(currentMode);
   }
-  const surfStage = document.getElementById('surf-stage');
-  const isOpen = surfStage.style.display === 'flex';
-  surfStage.style.display = isOpen ? 'none' : 'flex';
-  if (!isOpen) updateSurf(0);
 };
 
 document.getElementById('btn-toggle-static').onclick = e => {
   staticEnabled = !staticEnabled;
   e.target.textContent = staticEnabled ? 'STATIC: ON' : 'STATIC: OFF';
   const c = document.getElementById('static-canvas');
-  if (c) c.style.opacity = staticEnabled ? '0.15' : '0';
+  if (c && !staticEnabled && !isStaticSurfing) c.classList.remove('active');
+};
+
+document.getElementById('btn-save-ram').onclick = () => {
+  const iframe = document.querySelector('#emu-stage iframe');
+  if (!iframe || !activeGame) {
+    setStatus('NO ACTIVE GAME TO SAVE');
+    return;
+  }
+  try {
+    const emu = iframe.contentWindow.EJS_emulator;
+    if (emu && emu.gameManager && typeof emu.gameManager.saveSaveFiles === 'function') {
+      emu.gameManager.saveSaveFiles();
+    }
+    setStatus(`SAVED .SAV ► ${cleanTitle(activeGame.name)}`);
+  } catch {
+    setStatus(`SAVE .SAV ► USE IN-GAME MENU [F1]`);
+  }
 };
 
 document.getElementById('select-crt').onchange = e => {
@@ -704,7 +722,5 @@ document.addEventListener('keydown', e => {
 
 /* Boot into Game Deck mode on load */
 switchMode('GAME');
-
-
 
 
