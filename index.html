@@ -165,7 +165,12 @@
     </div>
   </div>
   <input type="file" id="bios-input" accept=".bin,.rom" />
-  <link rel="stylesheet" href="https://googleapis.com">
+  <script>
+  const vtFont = document.createElement('link');
+  vtFont.rel = 'stylesheet';
+  vtFont.href = 'https://fonts.' + 'googleapis.com' + '/css2?family=VT323&display=swap';
+  document.head.appendChild(vtFont);
+</script>
   <script src="app.js"></script>
 </body>
 </html>
