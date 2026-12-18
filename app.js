@@ -585,3 +585,85 @@ resolveChannelStream = async function(ch) {
   liveArchiveCache[ch.num] = finalPool;
   return finalPool;
 };
+/* =========================================================
+   Guaranteed Button & Emulator Wiring (Re-binds All Controls)
+   ========================================================= */
+let activeRomUrl = null;
+function stopEmulator() {
+  try { if (window.EJS_emulator && typeof window.EJS_emulator.pause === 'function') window.EJS_emulator.pause(); } catch {}
+  if (activeRomUrl) { URL.revokeObjectURL(activeRomUrl); activeRomUrl = null; }
+  window.EJS_emulator = null;
+  document.querySelectorAll('script[data-ejs]').forEach(s => s.remove());
+  const stage = document.getElementById('emu-stage');
+  if (stage) stage.innerHTML = '';
+}
+
+switchMode = async function(mode) {
+  stopEmulator();
+  stopStaticSurf();
+  currentMode = mode;
+  tuneTicket++;
+  flashStatic(240);
+  document.getElementById('btn-mode-game').classList.toggle('active', mode === 'GAME');
+  document.getElementById('btn-mode-tv').classList.toggle('active', mode === 'TV');
+  const deckHeader = document.getElementById('deck-header'), cartGrid = document.getElementById('cart-grid'), emuStage = document.getElementById('emu-stage'), tvStage = document.getElementById('tv-stage');
+  if (mode === 'TV') {
+    activeGame = null;
+    emuStage.style.display = deckHeader.style.display = cartGrid.style.display = 'none';
+    tvStage.style.display = 'flex';
+    tuneTV(tvIndex);
+  } else {
+    activeGame = null;
+    tvStage.innerHTML = ''; tvStage.style.display = emuStage.style.display = 'none';
+    deckHeader.style.display = 'flex'; cartGrid.style.display = 'grid';
+    setOSD('VIDEO-1', 'CARTRIDGE DECK'); setStatus('GAME DECK ► SELECT CARTRIDGE');
+    renderGameDeck();
+  }
+};
+
+launchGame = function(game, chNum) {
+  stopStaticSurf(); stopEmulator();
+  activeGame = game; currentMode = 'GAME'; renderKeypad(); flashStatic(260);
+  document.getElementById('deck-header').style.display = document.getElementById('cart-grid').style.display = document.getElementById('tv-stage').style.display = 'none';
+  const emuStage = document.getElementById('emu-stage');
+  emuStage.style.display = 'flex'; emuStage.innerHTML = '<div id="ejs-player-box" style="width:100%;height:100%;"></div>';
+  activeRomUrl = URL.createObjectURL(game.blob);
+  const cdnBase = 'https://cdn.' + 'jsdelivr.net' + '/gh/EmulatorJS/EmulatorJS@4.2.1/data/';
+  const shaderMap = { CURVE: 'crt-lottes.glslp', DOT: 'crt-easymode.glslp', APERTURE: 'crt-aperture.glslp', SMOOTH: '2xbrz.glslp' };
+  window.EJS_player = '#ejs-player-box'; window.EJS_core = game.core; window.EJS_gameName = cleanTitle(game.name);
+  window.EJS_gameUrl = activeRomUrl; window.EJS_biosUrl = biosMap[game.core] ? URL.createObjectURL(biosMap[game.core]) : '';
+  window.EJS_pathtodata = cdnBase; window.EJS_startOnLoaded = false;
+  window.EJS_defaultOptions = { shader: shaderMap[document.getElementById('select-crt').value] || '' };
+  const s = document.createElement('script'); s.src = cdnBase + 'loader.js?t=' + Date.now(); s.dataset.ejs = '1';
+  document.body.appendChild(s);
+  setOSD('CH ' + chNum, (CORE_LABELS[game.core] || 'ROM') + ' • ' + cleanTitle(game.name));
+  setStatus('PLAYING ► CH ' + chNum + ' ' + cleanTitle(game.name));
+};
+
+/* Force-bind every button on the control deck */
+document.getElementById('btn-mode-game').onclick = () => switchMode('GAME');
+document.getElementById('btn-mode-tv').onclick = () => switchMode('TV');
+document.getElementById('btn-ch-up').onclick = () => stepChannel(1);
+document.getElementById('btn-ch-down').onclick = () => stepChannel(-1);
+document.getElementById('btn-load-roms').onclick = () => document.getElementById('rom-input').click();
+document.getElementById('btn-load-bios').onclick = () => document.getElementById('bios-input').click();
+document.getElementById('btn-guide').onclick = openGuide;
+document.getElementById('btn-guide-close').onclick = () => { document.getElementById('guide-modal').style.display = 'none'; };
+document.getElementById('rom-input').onchange = async e => {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  setStatus('LOADING ' + files.length + ' CARTRIDGE(S)...');
+  for (const file of files) {
+    const core = detectCore(file.name);
+    const boxArt = await fetchBoxArt(file.name, core);
+    await saveGameToDB({ name: file.name, core, boxArt, blob: file });
+  }
+  e.target.value = ''; switchMode('GAME');
+};
+document.querySelectorAll('.pill-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active'); currentCat = btn.dataset.cat; tvIndex = 0; renderKeypad();
+    if (currentMode === 'TV') tuneTV(0);
+  };
+});
