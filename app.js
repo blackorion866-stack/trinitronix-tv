@@ -666,6 +666,16 @@ launchGame = function(game, chNum) {
   setOSD('CH ' + chNum, (CORE_LABELS[game.core] || 'ROM') + ' • ' + cleanTitle(game.name));
   setStatus('PLAYING ► CH ' + chNum + ' ' + cleanTitle(game.name));
 };
+function stopEmulator() {
+  try {
+    if (window.EJS_emulator && typeof window.EJS_emulator.pause === 'function') window.EJS_emulator.pause();
+    if (window.EJS_emulator && window.EJS_emulator.elements && window.EJS_emulator.elements.parent) window.EJS_emulator.elements.parent.innerHTML = '';
+  } catch {}
+  window.EJS_emulator = null;
+  document.querySelectorAll('script[data-ejs]').forEach(s => s.remove());
+}
+const _prevSwitchMode = switchMode;
+switchMode = async function(mode) { stopEmulator(); return _prevSwitchMode(mode); };
 
 
 
