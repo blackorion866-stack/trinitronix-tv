@@ -1,177 +1,150 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>TRINITRONIX TV</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRINITRONIX KV-90XBR // Retro CRT TV &amp; Cartridge Deck</title>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    const vtFont = document.createElement('link');
+    vtFont.rel = 'stylesheet';
+    vtFont.href = 'https://fonts.' + 'googleapis.com' + '/css2?family=VT323&display=swap';
+    document.head.appendChild(vtFont);
+  </script>
 </head>
 <body>
-  <div class="trinitron-chassis">
-    <!-- Left/Main 4:3 CRT Picture Tube -->
-    <div class="crt-tube">
-      <canvas id="tv-static"></canvas>
-      <div class="crt-glass"></div>
+  <div class="crt-shell">
+    <!-- Left / Center CRT Screen -->
+    <main class="crt-monitor">
+      <div class="crt-bezel">
+        <div class="crt-glass" id="crt-glass">
+          <!-- Top-Right Green Phosphor OSD Bug -->
+          <div class="osd-bug">
+            <div class="osd-brand">TRINITRONIX</div>
+            <div class="osd-ch" id="osd-ch">VIDEO-1</div>
+            <div class="osd-sub" id="osd-sub">CARTRIDGE DECK</div>
+            <div class="osd-clock" id="osd-clock">12:00 PM • AFTERNOON</div>
+          </div>
 
-      <!-- Top-Right Green Phosphor Channel Bug -->
-      <div class="osd-bug">
-        <div class="osd-brand">TRINITRONIX</div>
-        <div class="osd-ch" id="osd-ch">VIDEO-1</div>
-        <div class="osd-sub" id="osd-sub">CARTRIDGE DECK</div>
-        <div class="osd-clock" id="osd-clock">12:00 PM • AFTERNOON</div>
-      </div>
+          <!-- Game Deck Header -->
+          <header class="deck-header" id="deck-header">
+            <span class="deck-title">CARTRIDGE &amp; DISC CHANNELS</span>
+            <span class="deck-count" id="deck-count">0 TUNED</span>
+          </header>
 
-      <!-- Full-Bleed Native HTML5 Broadcast Stage (Zero YouTube, Zero Play Buttons) -->
-      <div id="tv-stage"></div>
+          <!-- Cartridge Grid View (Game Mode) -->
+          <section class="cart-grid" id="cart-grid"></section>
 
-      <!-- Full-Bleed Retro Game Emulator Stage -->
-      <div id="game-stage"></div>
+          <!-- Active Emulator Stage -->
+          <section class="emu-stage" id="emu-stage" style="display: none;"></section>
 
-      <!-- Static Channel Surfing Overlay -->
-      <div id="surf-stage">
-        <div class="surf-osd">
-          <div class="surf-num" id="surf-num">CH 01</div>
-          <div class="surf-name" id="surf-name">NO SIGNAL</div>
-          <div class="surf-hint">PRESS [CH ▲/▼] OR [ENTER]</div>
+          <!-- Live Cable TV Stage -->
+          <section class="tv-stage" id="tv-stage" style="display: none;"></section>
+
+          <!-- Channel Surf Overlay -->
+          <section class="surf-stage" id="surf-stage" style="display: none;">
+            <div class="surf-card" id="surf-card"></div>
+          </section>
+
+          <!-- TV Guide Modal (ESC) -->
+          <div class="guide-modal" id="guide-modal" style="display: none;">
+            <div class="guide-box">
+              <div class="guide-head">
+                <span>TRINITRONIX TV GUIDE &amp; DECK MENU</span>
+                <button class="guide-close" id="btn-guide-close">[ESC] CLOSE</button>
+              </div>
+              <div class="guide-body" id="guide-body"></div>
+            </div>
+          </div>
+
+          <!-- Scanlines & Static Overlay -->
+          <div class="scanlines" id="scanlines"></div>
+          <div class="static-noise" id="static-noise"></div>
         </div>
       </div>
+    </main>
 
-      <!-- Game Cartridge Shelf & Box Art Guide -->
-      <div id="guide-stage">
-        <div class="guide-header">
-          <span>CARTRIDGE &amp; DISC CHANNELS</span>
-          <span id="guide-count">0 TUNED</span>
-        </div>
-        <div class="channel-grid" id="channel-grid"></div>
-      </div>
-    </div>
-
-    <!-- Right-Side Trinitronix Cable Box & Remote Control Panel -->
+    <!-- Right Control Deck -->
     <aside class="control-deck">
-      <div class="deck-badge">
-        <span class="sony-stripe">TRINITRONIX</span>
-        <span class="model-num">KV-90XBR</span>
+      <div class="deck-brand-plate">
+        <span class="brand-name">TRINITRONIX</span>
+        <span class="model-badge">KV-90XBR</span>
       </div>
 
-      <!-- Input Mode Switch -->
-      <div class="deck-section">
-        <div class="sec-label">INPUT SELECT</div>
-        <div class="mode-switch">
+      <!-- Input Select -->
+      <div class="panel-group">
+        <div class="panel-label">INPUT SELECT</div>
+        <div class="btn-row-2">
           <button class="deck-btn active" id="btn-mode-game">GAME DECK</button>
           <button class="deck-btn" id="btn-mode-tv">CABLE TV</button>
         </div>
       </div>
 
-      <!-- Channel Rocker & 16-Channel Keypad -->
-      <div class="deck-section">
-        <div class="sec-label">CHANNEL TUNER</div>
-        
-        <div class="rocker-row">
-          <button class="deck-btn big" id="btn-ch-down">CH ▼</button>
-          <button class="deck-btn big" id="btn-ch-up">CH ▲</button>
+      <!-- Channel Tuner & Keypad -->
+      <div class="panel-group">
+        <div class="panel-label">CHANNEL TUNER</div>
+        <div class="btn-row-2">
+          <button class="deck-btn" id="btn-ch-down">CH ▼</button>
+          <button class="deck-btn" id="btn-ch-up">CH ▲</button>
         </div>
-        <div class="keypad-grid" id="tv-keypad"></div>
+        <div class="keypad-grid" id="keypad-grid"></div>
       </div>
 
-      <!-- Broadcast Genre Pills -->
-      <div class="deck-section" id="tv-filters">
-        <div class="sec-label">BROADCAST BAND</div>
+      <!-- Broadcast Band Filter -->
+      <div class="panel-group">
+        <div class="panel-label">BROADCAST BAND</div>
         <div class="pill-row">
           <button class="pill-btn active" data-cat="ALL">ALL</button>
           <button class="pill-btn" data-cat="TOONS">TOONS</button>
-          <button class="pill-btn" data-cat="ACTION">TOONAMI</button>
-          <button class="pill-btn" data-cat="MUSIC">MTV/90S</button>
+          <button class="pill-btn" data-cat="TOONAMI">TOONAMI</button>
+          <button class="pill-btn" data-cat="MTV">MTV/90S</button>
           <button class="pill-btn" data-cat="ADS">PROMOS</button>
           <button class="pill-btn" data-cat="4KIDS">4KIDS</button>
         </div>
       </div>
 
-      <!-- Cartridge Deck & CRT Controls -->
-      <div class="deck-section">
-        <div class="sec-label">DECK &amp; CRT MENU</div>
-        <div class="tool-grid">
-          <button class="deck-btn" id="btn-load">+ LOAD ROMS</button>
+      <!-- Deck & CRT Menu -->
+      <div class="panel-group">
+        <div class="panel-label">DECK &amp; CRT MENU</div>
+        <div class="btn-grid-2">
+          <button class="deck-btn" id="btn-load-roms">+ LOAD ROMS</button>
           <button class="deck-btn" id="btn-guide">GUIDE [ESC]</button>
-          <button class="deck-btn" id="btn-surf">STATIC SURF</button>
-          <button class="deck-btn" id="btn-sfx">STATIC: ON</button>
-          <button class="deck-btn" id="btn-bios">LOAD BIOS</button>
-          <button class="deck-btn" id="btn-sav">SAVE .SAV</button>
+          <button class="deck-btn" id="btn-static-surf">STATIC SURF</button>
+          <button class="deck-btn" id="btn-toggle-static">STATIC: ON</button>
+          <button class="deck-btn" id="btn-load-bios">LOAD BIOS</button>
+          <button class="deck-btn" id="btn-save-ram">SAVE .SAV</button>
         </div>
-
-        <select class="deck-select" id="core-select">
-          <option value="auto">SYSTEM: AUTO</option>
-          <option value="gb">GB / GBC</option>
-          <option value="gba">GBA</option>
+        <select class="deck-select" id="select-system">
+          <option value="AUTO">SYSTEM: AUTO</option>
+          <option value="gb">GAME BOY</option>
+          <option value="gbc">GAME BOY COLOR</option>
+          <option value="gba">GAME BOY ADVANCE</option>
           <option value="nes">NES</option>
           <option value="snes">SNES</option>
-          <option value="n64">N64</option>
+          <option value="n64">NINTENDO 64</option>
           <option value="nds">NINTENDO DS</option>
-          <option value="psx">PS1</option>
-          <option value="segaGG">GAME GEAR</option>
-          <option value="segaMD">GENESIS</option>
+          <option value="segaGG">SEGA GAME GEAR</option>
+          <option value="segaMD">SEGA GENESIS</option>
           <option value="sega32x">SEGA 32X</option>
-          <option value="segaCD">SEGA CD</option>
-          <option value="segaSaturn">SATURN</option>
+          <option value="psx">PLAYSTATION 1</option>
+          <option value="segaSaturn">SEGA SATURN</option>
         </select>
-
-        <select class="deck-select" id="shader-select">
-          <option value="disabled">CRT FILTER: OFF</option>
-          <option value="crt-easymode.glslp">CRT SCANLINES</option>
-          <option value="crt-geom.glslp">CRT CURVED</option>
-          <option value="crt-mattias.glslp">CRT GLOW</option>
-          <option value="2xScaleHQ.glslp">2X SMOOTH</option>
+        <select class="deck-select" id="select-crt">
+          <option value="OFF">CRT FILTER: OFF</option>
+          <option value="SCANLINES">CRT FILTER: SCANLINES</option>
+          <option value="APERTURE">CRT FILTER: TRINITRON APERTURE</option>
         </select>
       </div>
 
-      <div class="deck-status" id="status-bar">READY ► SELECT INPUT</div>
+      <!-- Status LED Readout -->
+      <div class="status-bar" id="status-bar">READY ► SELECT INPUT</div>
     </aside>
   </div>
 
-  <!-- Per-Game Settings & Cheats Modal -->
-  <div id="game-modal" class="modal-backdrop">
-    <div class="modal-window">
-      <div class="modal-header">
-        <span id="modal-game-title">GAME SETTINGS</span>
-        <button class="deck-btn" id="btn-close-modal">[X]</button>
-      </div>
-      <div class="modal-body">
-        <label>OVERRIDE SYSTEM:</label>
-        <select class="deck-select" id="modal-core">
-          <option value="auto">AUTO-DETECT</option>
-          <option value="gb">GB / GBC</option>
-          <option value="gba">GBA</option>
-          <option value="nes">NES</option>
-          <option value="snes">SNES</option>
-          <option value="n64">N64</option>
-          <option value="nds">NINTENDO DS</option>
-          <option value="psx">PS1</option>
-          <option value="segaGG">GAME GEAR</option>
-          <option value="segaMD">GENESIS</option>
-          <option value="sega32x">SEGA 32X</option>
-          <option value="segaCD">SEGA CD</option>
-          <option value="segaSaturn">SATURN</option>
-        </select>
+  <!-- Hidden File Inputs -->
+  <input type="file" id="rom-input" multiple accept=".gb,.gbc,.gba,.nes,.sfc,.smc,.z64,.n64,.v64,.nds,.gg,.md,.gen,.bin,.32x,.chd,.iso,.pbp,.cue,.zip" style="display:none;" />
+  <input type="file" id="bios-input" accept=".bin,.rom" style="display:none;" />
 
-        <label>CUSTOM BOX ART URL:</label>
-        <input type="text" id="modal-art-url" class="modal-input" placeholder="Paste image URL or click Re-Fetch..." />
-
-        <label>CHEATS (NAME:CODE — ONE PER LINE):</label>
-        <textarea id="modal-cheats" rows="3" placeholder="Infinite Lives:7E0DBE63"></textarea>
-
-        <div class="modal-actions">
-          <button class="deck-btn" id="btn-refetch-art">RE-FETCH ART</button>
-          <button class="deck-btn active" id="btn-save-modal">SAVE &amp; PLAY</button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <input type="file" id="bios-input" accept=".bin,.rom" />
-  <script>
-  const vtFont = document.createElement('link');
-  vtFont.rel = 'stylesheet';
-  vtFont.href = 'https://fonts.' + 'googleapis.com' + '/css2?family=VT323&display=swap';
-  document.head.appendChild(vtFont);
-</script>
   <script src="app.js"></script>
 </body>
 </html>
-
