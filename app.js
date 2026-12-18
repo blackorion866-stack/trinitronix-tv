@@ -91,7 +91,7 @@ function tickClock() {
 setInterval(tickClock, 1000);
 tickClock();
 /* =========================================================
-   OSD, Audio Static & Archive.org Broadcast Resolver
+   OSD, Static Noise & Archive.org Broadcast Resolver
    ========================================================= */
 
 function setStatus(msg) {
@@ -184,13 +184,13 @@ async function tuneTV(index) {
   setStatus(`TUNING CH ${ch.num} ► ${ch.name}`);
 
   const stage = document.getElementById('tv-stage');
-  stage.innerHTML = `<div class="tv-tuning-msg">LOCKING SIGNAL: CH ${ch.num} ${ch.name}...</div>`;
+  stage.innerHTML = `<div class="tv-tuning-msg" style="font-size:28px;color:#39ff14;text-align:center;letter-spacing:2px;">LOCKING SIGNAL: CH ${ch.num} ${ch.name}...</div>`;
 
   const streams = await resolveChannelStream(ch);
   if (myTicket !== tuneTicket || currentMode !== 'TV') return;
 
   if (!streams.length) {
-    stage.innerHTML = `<div class="tv-tuning-msg">WEAK SIGNAL ON CH ${ch.num} (${ch.name})<br/>PRESS CH ▲ OR ▼ TO SURF</div>`;
+    stage.innerHTML = `<div class="tv-tuning-msg" style="font-size:28px;color:#39ff14;text-align:center;letter-spacing:2px;">WEAK SIGNAL ON CH ${ch.num} (${ch.name})<br/>PRESS CH ▲ OR ▼ TO SURF</div>`;
     setOSD(`CH ${ch.num}`, `${ch.name} • NO SIGNAL`);
     setStatus(`NO SIGNAL ► CH ${ch.num} ${ch.name}`);
     return;
@@ -391,9 +391,9 @@ async function renderGameDeck() {
 
   if (!games.length) {
     grid.innerHTML = `
-      <div class="empty-deck">
+      <div class="empty-deck" style="grid-column:1/-1;text-align:center;margin-top:18vh;font-size:26px;color:#52b788;">
         <div>NO CARTRIDGES INSERTED</div>
-        <div class="empty-sub">CLICK [+ LOAD ROMS] OR SWITCH TO [CABLE TV]</div>
+        <div style="font-size:18px;color:#40916c;margin-top:6px;">CLICK [+ LOAD ROMS] OR SWITCH TO [CABLE TV]</div>
       </div>`;
     renderKeypad();
     return;
@@ -408,7 +408,7 @@ async function renderGameDeck() {
       <div class="cart-art">
         ${game.boxArt
           ? `<img src="${game.boxArt}" alt="${cleanTitle(game.name)}" />`
-          : `<div class="cart-no-art">${CORE_LABELS[game.core] || 'ROM'}</div>`}
+          : `<div style="font-size:22px;color:#40916c;">${CORE_LABELS[game.core] || 'ROM'}</div>`}
       </div>
       <div class="cart-name">${cleanTitle(game.name)}</div>
       <div class="cart-core">[${CORE_LABELS[game.core] || game.core.toUpperCase()}]</div>
@@ -477,9 +477,9 @@ async function updateSurf(dir) {
 
   const card = document.getElementById('surf-card');
   card.innerHTML = `
-    <div class="surf-ch">STATIC SURF ► CH ${chNum}</div>
-    <div class="surf-title">${cleanTitle(g.name)}</div>
-    <div class="surf-core">[${CORE_LABELS[g.core] || g.core.toUpperCase()}]</div>
+    <div style="font-size:18px;color:#74c69d;">STATIC SURF ► CH ${chNum}</div>
+    <div style="font-size:30px;color:#fff;margin:8px 0;">${cleanTitle(g.name)}</div>
+    <div style="font-size:18px;color:#4cc9f0;margin-bottom:14px;">[${CORE_LABELS[g.core] || g.core.toUpperCase()}]</div>
     <button class="deck-btn active" id="btn-surf-play">▶ INSERT &amp; PLAY</button>
   `;
   document.getElementById('btn-surf-play').onclick = () => {
@@ -558,14 +558,14 @@ function openGuide() {
   if (!modal || !body) return;
 
   const rows = TV_CHANNELS.map(ch =>
-    `<div class="guide-row" data-num="${ch.num}">
-      <span class="g-num">CH ${ch.num}</span>
-      <span class="g-name">${ch.name}</span>
-      <span class="g-cat">[${ch.cat}]</span>
+    `<div class="guide-row" data-num="${ch.num}" style="display:flex;justify-content:space-between;padding:6px 10px;background:#161c1a;border:1px solid #24332d;margin-bottom:5px;cursor:pointer;font-size:18px;">
+      <span style="color:#39ff14;">CH ${ch.num}</span>
+      <span style="color:#e0fbfc;">${ch.name}</span>
+      <span style="color:#74c69d;">[${ch.cat}]</span>
     </div>`
   ).join('');
 
-  body.innerHTML = `<div class="guide-list">${rows}</div>`;
+  body.innerHTML = `<div style="max-height:55vh;overflow-y:auto;">${rows}</div>`;
   body.querySelectorAll('.guide-row').forEach(row => {
     row.onclick = () => {
       const num = row.dataset.num;
@@ -688,5 +688,7 @@ document.addEventListener('keydown', e => {
 
 /* Boot into Game Deck mode on load */
 switchMode('GAME');
+
+
 
 
