@@ -1,369 +1,466 @@
+
 * {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
   user-select: none;
 }
 
-body, html {
-  margin: 0;
-  padding: 0;
+html, body {
   width: 100%;
   height: 100%;
-  background: #0d0e11;
+  background: #08090b;
+  color: #d8e2dc;
   font-family: 'VT323', monospace;
-  color: #39ff14;
   overflow: hidden;
 }
 
-.trinitron-chassis {
+.crt-shell {
+  display: grid;
+  grid-template-columns: 1fr 270px;
   width: 100vw;
   height: 100vh;
-  padding: 14px;
-  background: linear-gradient(145deg, #23252b, #15161a);
-  display: flex;
-  gap: 14px;
+  background: linear-gradient(145deg, #1b1d21, #0f1013);
+  padding: 10px;
+  gap: 10px;
 }
 
-/* Main Curved CRT Tube */
-.crt-tube {
-  position: relative;
-  flex: 1;
-  height: 100%;
-  background: #05070e;
-  border-radius: 30px;
-  border: 6px solid #101114;
-  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.95), 0 0 20px rgba(0, 0, 0, 0.8);
+/* Left CRT Monitor & Curved Bezel */
+.crt-monitor {
+  background: #141619;
+  border: 2px solid #2b2f36;
+  border-radius: 18px;
+  padding: 10px;
+  display: flex;
   overflow: hidden;
+  box-shadow: inset 0 0 24px #000;
+}
+
+.crt-bezel {
+  flex: 1;
+  background: #050706;
+  border: 3px solid #22262c;
+  border-radius: 26px / 18px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.95);
 }
 
 .crt-glass {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  background:
-    linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.34) 50%),
-    radial-gradient(circle, rgba(0,0,0,0) 66%, rgba(0,0,0,0.72) 100%);
-  background-size: 100% 4px, 100% 100%;
-}
-
-#tv-static {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.14;
-  z-index: 2;
-  transition: opacity 0.1s;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
+  background: radial-gradient(circle at center, #0d1310 0%, #050706 100%);
+  overflow: hidden;
 }
 
-#tv-static.zap-snow {
-  opacity: 0.92;
-  z-index: 35;
-}
-
-/* Top-Right Phosphor Green OSD Bug */
+/* Top-Right Green Phosphor OSD Bug */
 .osd-bug {
   position: absolute;
-  top: 22px;
-  right: 28px;
-  z-index: 40;
+  top: 14px;
+  right: 20px;
   text-align: right;
+  z-index: 25;
   pointer-events: none;
-  text-shadow: 0 0 10px rgba(57, 255, 20, 0.9), 2px 2px #000;
+  text-shadow: 0 0 8px rgba(57, 255, 20, 0.75);
 }
 
 .osd-brand {
-  font-size: 21px;
-  color: #ffe600;
+  font-size: 16px;
   letter-spacing: 2px;
+  color: #52b788;
 }
 
 .osd-ch {
-  font-size: 42px;
-  line-height: 0.95;
+  font-size: 38px;
+  line-height: 0.9;
   color: #39ff14;
+  font-weight: bold;
 }
 
 .osd-sub {
-  font-size: 20px;
-  color: #00f0ff;
-}
-
-/* Full-Bleed Native Video Broadcast Stage */
-#tv-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  display: none;
-  background: #000;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-#tv-stage video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  background: #000;
-  pointer-events: none;
-}
-
-/* Active Game Stage */
-#game-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 12;
-  display: none;
-  background: #000;
-}
-
-#game-stage iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
-}
-
-/* Static Surf Overlay */
-#surf-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 25;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.surf-osd {
-  background: rgba(6, 18, 64, 0.92);
-  border: 3px solid #39ff14;
-  box-shadow: 8px 8px 0 #000;
-  padding: 24px 40px;
-  text-align: center;
-}
-
-.surf-num {
-  font-size: 48px;
-  color: #ffe600;
-}
-
-.surf-name {
-  font-size: 32px;
-  color: #fff;
-  margin: 6px 0;
-}
-
-.surf-hint {
-  font-size: 20px;
-  color: #00f0ff;
-}
-
-/* Game Cartridge Shelf */
-#guide-stage {
-  position: relative;
-  z-index: 15;
-  width: 100%;
-  height: 100%;
-  padding: 24px 28px;
-  display: flex;
-  flex-direction: column;
-}
-
-.guide-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  border-bottom: 2px solid #39ff14;
-  padding-bottom: 8px;
-  margin-bottom: 16px;
-  padding-right: 175px;
-  font-size: 26px;
-  color: #00f0ff;
-}
-
-.channel-grid {
-  flex: 1;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 16px;
-}
-
-.channel-card {
-  background: rgba(10, 24, 72, 0.88);
-  border: 2px solid #39ff14;
-  box-shadow: 5px 5px 0 #000;
-  padding: 10px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-}
-
-.channel-card:hover {
-  border-color: #ffe600;
-  background: rgba(57, 255, 20, 0.18);
-}
-
-.ch-num {
-  align-self: flex-start;
-  font-size: 19px;
-  color: #ffe600;
-  margin-bottom: 4px;
-}
-
-.card-btns {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: none;
-  gap: 4px;
-}
-
-.channel-card:hover .card-btns {
-  display: flex;
-}
-
-.mini-btn {
-  background: #081854;
-  color: #fff;
-  border: 1px solid #4ea8ff;
-  font-family: 'VT323', monospace;
-  font-size: 17px;
-  padding: 0 5px;
-  cursor: pointer;
-}
-
-.mini-btn.del {
-  background: #a8001d;
-}
-
-.art-box {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  background: #02040a;
-  border: 2px solid #2b6cb0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
-
-.art-box img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.no-art {
-  font-size: 20px;
-  color: #39ff14;
-  text-align: center;
-}
-
-.ch-title {
-  font-size: 20px;
-  color: #fff;
-  text-align: center;
-  line-height: 1.05;
-  margin-bottom: 4px;
-  word-break: break-word;
-}
-
-.ch-sys {
-  font-size: 17px;
-  color: #00f0ff;
-}
-
-/* Right-Side Trinitronix Cable Box & Remote Control Panel */
-.control-deck {
-  width: 285px;
-  height: 100%;
-  background: #181a1f;
-  border: 3px solid #2e313a;
-  border-radius: 16px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.8);
-  overflow-y: auto;
-  z-index: 30;
-}
-
-.deck-badge {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 2px solid #333742;
-  padding-bottom: 8px;
-}
-
-.sony-stripe {
-  font-size: 26px;
-  color: #e2e8f0;
-  letter-spacing: 2px;
-}
-
-.model-num {
-  font-size: 18px;
-  color: #ffe600;
-  background: #0b132b;
-  padding: 2px 6px;
-  border: 1px solid #ffe600;
-}
-
-.deck-section {
-  background: #111317;
-  border: 1px solid #2a2d36;
-  border-radius: 8px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sec-label {
-  font-size: 17px;
-  color: #94a3b8;
+  font-size: 16px;
+  color: #74c69d;
   letter-spacing: 1px;
 }
 
-.mode-switch, .rocker-row {
+.osd-clock {
+  font-size: 15px;
+  color: #95d5b2;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+
+/* Game Deck Header & 8-Column Cartridge Grid */
+.deck-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-right: 195px;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #2d6a4f;
+  color: #4cc9f0;
+  font-size: 20px;
+  letter-spacing: 1.5px;
+  z-index: 10;
+}
+
+.deck-count {
+  color: #39ff14;
+}
+
+.cart-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+  z-index: 10;
+}
+
+.cart-card {
+  background: rgba(12, 18, 16, 0.9);
+  border: 1px solid #2d6a4f;
+  border-radius: 4px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+
+.cart-card:hover {
+  border-color: #39ff14;
+  box-shadow: 0 0 12px rgba(57, 255, 20, 0.35);
+  transform: translateY(-2px);
+}
+
+.cart-ch {
+  font-size: 14px;
+  color: #52b788;
+  margin-bottom: 4px;
+}
+
+.cart-art {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: #080b0a;
+  border: 1px solid #1b4332;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.cart-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cart-no-art {
+  font-size: 22px;
+  color: #40916c;
+}
+
+.cart-name {
+  font-size: 15px;
+  line-height: 1.05;
+  color: #e0fbfc;
+  text-align: center;
+  margin-bottom: 3px;
+  word-break: break-word;
+}
+
+.cart-core {
+  font-size: 13px;
+  color: #4cc9f0;
+  text-align: center;
+  margin-bottom: 5px;
+}
+
+.cart-eject {
+  margin-top: auto;
+  background: #1a1f24;
+  border: 1px solid #3a424d;
+  color: #adb5bd;
+  font-family: 'VT323', monospace;
+  font-size: 13px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.cart-eject:hover {
+  background: #660708;
+  border-color: #e5383b;
+  color: #fff;
+}
+
+.empty-deck {
+  grid-column: 1 / -1;
+  text-align: center;
+  margin-top: 18vh;
+  font-size: 26px;
+  color: #52b788;
+}
+
+.empty-sub {
+  font-size: 18px;
+  color: #40916c;
+  margin-top: 6px;
+}
+/* Active Emulator & Live TV Stages */
+.emu-stage, .tv-stage {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 8;
+}
+
+.emu-frame, .tv-video {
+  width: 100%;
+  height: 100%;
+  border: none;
+  object-fit: cover;
+}
+
+.tv-tuning-msg {
+  font-size: 28px;
+  color: #39ff14;
+  text-align: center;
+  letter-spacing: 2px;
+  text-shadow: 0 0 10px rgba(57, 255, 20, 0.7);
+}
+
+/* Channel Surf & Guide Modals */
+.surf-stage, .guide-modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 8, 7, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+.surf-card, .guide-box {
+  background: #101513;
+  border: 2px solid #39ff14;
+  border-radius: 6px;
+  padding: 20px 26px;
+  text-align: center;
+  box-shadow: 0 0 25px rgba(57, 255, 20, 0.3);
+}
+
+.surf-ch { font-size: 18px; color: #74c69d; }
+.surf-title { font-size: 30px; color: #fff; margin: 8px 0; }
+.surf-core { font-size: 18px; color: #4cc9f0; margin-bottom: 14px; }
+
+.guide-box {
+  width: 460px;
+  max-height: 80%;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.guide-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #2d6a4f;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  color: #39ff14;
+  font-size: 20px;
+}
+
+.guide-close {
+  background: #1b2220;
+  border: 1px solid #39ff14;
+  color: #39ff14;
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.guide-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #161c1a;
+  border: 1px solid #24332d;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.guide-row:hover {
+  border-color: #39ff14;
+  background: #1e2a25;
+}
+
+.g-num { color: #39ff14; }
+.g-name { color: #e0fbfc; }
+.g-cat { color: #74c69d; }
+
+/* Scanlines & Static Noise (pointer-events: none fixes clicking!) */
+.scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0) 2px,
+    rgba(0, 0, 0, 0.28) 3px,
+    rgba(0, 0, 0, 0.28) 4px
+  );
+  z-index: 20;
+  pointer-events: none;
+}
+
+.static-noise {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  background-image: radial-gradient(#fff 1px, transparent 0), radial-gradient(#888 1px, transparent 0);
+  background-size: 6px 6px;
+  background-position: 0 0, 3px 3px;
+  z-index: 19;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.static-noise.active {
+  opacity: 0.45;
+}
+
+/* Right-Side Trinitronix Control Deck */
+.control-deck {
+  background: linear-gradient(180deg, #1c1f24 0%, #131519 100%);
+  border: 2px solid #2c3038;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.deck-brand-plate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #2e333b;
+  padding-bottom: 8px;
+}
+
+.brand-name {
+  font-size: 24px;
+  letter-spacing: 2px;
+  color: #e9ecef;
+  font-weight: bold;
+}
+
+.model-badge {
+  font-size: 13px;
+  padding: 2px 6px;
+  border: 1px solid #adb5bd;
+  color: #ced4da;
+  border-radius: 3px;
+}
+
+.panel-group {
+  background: #14171b;
+  border: 1px solid #272b33;
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.panel-label {
+  font-size: 14px;
+  letter-spacing: 1.5px;
+  color: #8d99ae;
+  margin-bottom: 6px;
+}
+
+.btn-row-2, .btn-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+}
+
+.deck-btn {
+  background: #1f242b;
+  border: 1px solid #38404c;
+  border-radius: 4px;
+  color: #95d5b2;
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  padding: 6px 4px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.1s;
+}
+
+.deck-btn:hover {
+  border-color: #52b788;
+  color: #fff;
+}
+
+.deck-btn.active {
+  background: #39ff14;
+  border-color: #39ff14;
+  color: #050806;
+  font-weight: bold;
+  box-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
 }
 
 .keypad-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 5px;
+  margin-top: 8px;
 }
 
 .key-btn {
-  background: #1e2129;
-  color: #cbd5e1;
-  border: 1px solid #3b404e;
-  border-radius: 4px;
+  background: #1a1e24;
+  border: 1px solid #323944;
+  border-radius: 3px;
+  color: #adb5bd;
   font-family: 'VT323', monospace;
-  font-size: 20px;
+  font-size: 16px;
   padding: 4px 0;
   cursor: pointer;
 }
 
 .key-btn:hover {
-  border-color: #39ff14;
-  color: #39ff14;
+  border-color: #52b788;
+  color: #fff;
 }
 
 .key-btn.active {
   background: #39ff14;
-  color: #041204;
   border-color: #39ff14;
+  color: #050806;
+  font-weight: bold;
 }
 
 .pill-row {
@@ -373,124 +470,44 @@ body, html {
 }
 
 .pill-btn {
-  background: #1e2129;
-  color: #94a3b8;
-  border: 1px solid #3b404e;
+  background: #1b2026;
+  border: 1px solid #343b46;
+  border-radius: 3px;
+  color: #8d99ae;
   font-family: 'VT323', monospace;
-  font-size: 17px;
-  padding: 2px 6px;
+  font-size: 14px;
+  padding: 3px 7px;
   cursor: pointer;
 }
 
 .pill-btn.active {
-  background: #00f0ff;
-  color: #04121a;
-  border-color: #00f0ff;
-}
-
-.tool-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.deck-btn {
-  background: #1e2129;
-  color: #39ff14;
-  border: 1px solid #39ff14;
-  border-radius: 4px;
-  font-family: 'VT323', monospace;
-  font-size: 19px;
-  padding: 5px 6px;
-  cursor: pointer;
-}
-
-.deck-btn.big {
-  font-size: 23px;
-  padding: 8px 0;
-  color: #ffe600;
-  border-color: #ffe600;
-}
-
-.deck-btn:hover, .deck-btn.active {
-  background: #39ff14;
-  color: #041204;
+  background: #4cc9f0;
+  border-color: #4cc9f0;
+  color: #050806;
+  font-weight: bold;
 }
 
 .deck-select {
   width: 100%;
-  background: #0d1017;
-  color: #00f0ff;
-  border: 1px solid #3b404e;
+  margin-top: 6px;
+  background: #1a1f25;
+  border: 1px solid #343b46;
+  border-radius: 4px;
+  color: #4cc9f0;
   font-family: 'VT323', monospace;
-  font-size: 19px;
-  padding: 4px 6px;
+  font-size: 15px;
+  padding: 5px 6px;
   cursor: pointer;
 }
 
-.deck-status {
+.status-bar {
   margin-top: auto;
-  background: #07090d;
-  border: 1px solid #2a2d36;
-  padding: 6px 8px;
-  font-size: 18px;
-  color: #ffe600;
+  background: #0a0d0c;
+  border: 1px solid #2d6a4f;
+  border-radius: 4px;
+  padding: 7px 10px;
+  color: #ffd166;
+  font-size: 16px;
+  letter-spacing: 1px;
   text-align: center;
-}
-
-/* Modal */
-.modal-backdrop {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  background: rgba(0, 0, 0, 0.8);
-  align-items: center;
-  justify-content: center;
-}
-
-.modal-window {
-  background: #14171f;
-  border: 3px solid #ffe600;
-  width: 440px;
-  max-width: 92%;
-  padding: 16px;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 24px;
-  color: #ffe600;
-  border-bottom: 1px solid #3b404e;
-  padding-bottom: 6px;
-  margin-bottom: 10px;
-}
-
-.modal-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 19px;
-}
-
-.modal-input, .modal-body textarea {
-  background: #090b10;
-  color: #39ff14;
-  border: 1px solid #3b404e;
-  font-family: 'VT323', monospace;
-  font-size: 19px;
-  padding: 5px 8px;
-  user-select: text;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
-}
-
-input[type="file"] {
-  display: none;
 }
