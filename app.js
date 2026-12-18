@@ -56,15 +56,13 @@ const TV_CHANNELS = [
   { num: '11', name: 'SCI-FI CHANNEL', cat: 'MTV', query: '("Sci-Fi Channel" OR "Sci Fi Channel") AND (bumpers OR promos OR commercials) AND (1995 OR 1996 OR 1997 OR 1998 OR 1999 OR 2000)' },
   { num: '12', name: 'WEATHER CHANNEL', cat: 'ADS', query: '("Weather Channel" OR "Local on the 8s") AND (1995 OR 1996 OR 1997 OR 1998 OR 1999 OR 2000)' },
   { num: '13', name: 'TECHTV / G4', cat: 'ADS', query: '(TechTV OR ZDTV OR G4TV) AND (bumpers OR promos OR commercials) AND (1998 OR 1999 OR 2000 OR 2001 OR 2002 OR 2003)' },
-  { num: '14', name: 'ESPN SPORTSCENTER', cat: 'ADS', query: '(ESPN OR SportsCenter) AND (1998 OR 1999 OR 2000 OR highlights OR commercials)' },
+  { num: '14', name: 'ESPN SPORTSCENTER', cat: 'ADS', query: '(ESPN OR "SportsCenter" OR "This is SportsCenter") AND (commercial OR promo OR broadcast OR 1998 OR 1999 OR 2000)' },
   { num: '15', name: '90S GAME PROMOS', cat: 'ADS', query: '(Nintendo OR PlayStation OR Sega OR E3) AND (commercials OR VHS OR promo) AND (1998 OR 1999 OR 2000)' },
   { num: '16', name: '90S/00S TV ADS', cat: 'ADS', query: 'title:(commercials) AND (1998 OR 1999 OR 2000) AND VHS' },
   { num: '17', name: '4KIDS TV', cat: '4KIDS', query: '("4Kids TV" OR "Fox Box") AND (promos OR bumpers OR commercials) AND (2002 OR 2003 OR 2004 OR 2005 OR 2006)' }
 ];
 
 const liveArchiveCache = {};
-const playedClips = new Set();
-
 const BLOCK_FILTER = /latino|español|castellano|australia|ytp|poop|goanimate|vyond|caillou|parody|200[7-9]|201\d|202\d/i;
 
 function getDaypart() {
@@ -90,8 +88,23 @@ function tickClock() {
 
 setInterval(tickClock, 1000);
 tickClock();
+
+setInterval(() => {
+  const c = document.getElementById('static-canvas');
+  if (!c || !staticEnabled) return;
+  const ctx = c.getContext('2d');
+  c.width = 160;
+  c.height = 120;
+  const img = ctx.createImageData(160, 120);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.random() * 255;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}, 60);
 /* =========================================================
-   OSD, Static Noise & Archive.org Broadcast Resolver
+   Fast Parallel Broadcast Resolver & Live Cable Tuner
    ========================================================= */
 
 function setStatus(msg) {
@@ -107,15 +120,24 @@ function setOSD(ch, sub) {
 }
 
 function flashStatic(ms = 320) {
-  const noise = document.getElementById('static-noise');
-  if (!noise || !staticEnabled) return;
-  noise.classList.add('active');
-  setTimeout(() => noise.classList.remove('active'), ms);
+  const c = document.getElementById('static-canvas');
+  if (!c || !staticEnabled) return;
+  c.style.opacity = '0.55';
+  setTimeout(() => {
+    c.style.opacity = staticEnabled ? '0.15' : '0';
+  }, ms);
 }
 
 function getFilteredChannels() {
   if (currentCat === 'ALL') return TV_CHANNELS;
   return TV_CHANNELS.filter(ch => ch.cat === currentCat);
+}
+
+async function fetchArchiveList(queryStr, archiveHost) {
+  const url = `https://${archiveHost}/advancedsearch.php?q=${encodeURIComponent(queryStr)}&fl[]=identifier,title,year&sort[]=downloads+desc&rows=20&output=json`;
+  const res = await fetch(url);
+  const data = await res.json();
+  return (data.response && data.response.docs) || [];
 }
 
 async function resolveChannelStream(ch) {
@@ -125,38 +147,37 @@ async function resolveChannelStream(ch) {
 
   const archiveHost = 'archive.' + 'org';
   const dayTag = getDaypart().tag;
-  const q = `(${ch.query}) AND year:[1995 TO 2006] AND (${dayTag} OR commercials) AND mediatype:movies AND (language:eng OR language:English) NOT language:spa NOT language:Spanish`;
-  const searchUrl = `https://${archiveHost}/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title,year&sort[]=downloads+desc&rows=25&output=json`;
+  const baseFilter = `year:[1995 TO 2006] AND mediatype:movies AND (language:eng OR language:English) NOT language:spa NOT language:Spanish`;
 
   try {
-    const res = await fetch(searchUrl);
-    const data = await res.json();
-    const docs = (data.response && data.response.docs) || [];
-    const streams = [];
-
-    for (const doc of docs) {
-      if (streams.length >= 8) break;
-      const title = doc.title || doc.identifier;
-      if (BLOCK_FILTER.test(title)) continue;
-
-      const metaRes = await fetch(`https://${archiveHost}/metadata/${doc.identifier}`);
-      const meta = await metaRes.json();
-      const files = meta.files || [];
-      const mp4 = files.find(f =>
-        f.name &&
-        f.name.toLowerCase().endsWith('.mp4') &&
-        !f.name.toLowerCase().includes('_512kb') &&
-        Number(f.size || 0) > 1500000
-      ) || files.find(f => f.name && f.name.toLowerCase().endsWith('.mp4'));
-
-      if (mp4) {
-        streams.push({
-          title,
-          url: `https://${archiveHost}/download/${doc.identifier}/${encodeURIComponent(mp4.name)}`
-        });
-      }
+    let docs = await fetchArchiveList(`(${ch.query}) AND (${dayTag} OR commercials) AND ${baseFilter}`, archiveHost);
+    if (docs.length < 3) {
+      docs = await fetchArchiveList(`(${ch.query}) AND ${baseFilter}`, archiveHost);
     }
 
+    const validDocs = docs.filter(d => !BLOCK_FILTER.test(d.title || d.identifier)).slice(0, 10);
+
+    const results = await Promise.all(
+      validDocs.map(async doc => {
+        try {
+          const metaRes = await fetch(`https://${archiveHost}/metadata/${doc.identifier}`);
+          const meta = await metaRes.json();
+          const files = meta.files || [];
+          const mp4 =
+            files.find(f => f.name && f.name.toLowerCase().endsWith('.mp4') && !f.name.toLowerCase().includes('_512kb') && Number(f.size || 0) > 1500000) ||
+            files.find(f => f.name && f.name.toLowerCase().endsWith('.mp4'));
+          if (!mp4) return null;
+          return {
+            title: doc.title || doc.identifier,
+            url: `https://${archiveHost}/download/${doc.identifier}/${encodeURIComponent(mp4.name)}`
+          };
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    const streams = results.filter(Boolean);
     if (streams.length > 0) {
       liveArchiveCache[ch.num] = streams;
     }
@@ -166,11 +187,8 @@ async function resolveChannelStream(ch) {
     return [];
   }
 }
-/* =========================================================
-   Live TV Tuner (No Pause/Seek, No Repeats, Random Offset)
-   ========================================================= */
 
-async function tuneTV(index) {
+async function tuneTV(index, stepOffset = 0) {
   const list = getFilteredChannels();
   if (!list.length) return;
 
@@ -179,30 +197,29 @@ async function tuneTV(index) {
   const myTicket = ++tuneTicket;
 
   renderKeypad();
-  flashStatic(450);
+  flashStatic(400);
   setOSD(`CH ${ch.num}`, `${ch.name} • TUNING...`);
   setStatus(`TUNING CH ${ch.num} ► ${ch.name}`);
 
   const stage = document.getElementById('tv-stage');
-  stage.innerHTML = `<div class="tv-tuning-msg" style="font-size:28px;color:#39ff14;text-align:center;letter-spacing:2px;">LOCKING SIGNAL: CH ${ch.num} ${ch.name}...</div>`;
+  stage.innerHTML = `<div style="font-size:28px;color:#39ff14;text-align:center;letter-spacing:2px;">LOCKING SIGNAL: CH ${ch.num} ${ch.name}...</div>`;
 
   const streams = await resolveChannelStream(ch);
   if (myTicket !== tuneTicket || currentMode !== 'TV') return;
 
   if (!streams.length) {
-    stage.innerHTML = `<div class="tv-tuning-msg" style="font-size:28px;color:#39ff14;text-align:center;letter-spacing:2px;">WEAK SIGNAL ON CH ${ch.num} (${ch.name})<br/>PRESS CH ▲ OR ▼ TO SURF</div>`;
+    stage.innerHTML = `<div style="font-size:28px;color:#39ff14;text-align:center;letter-spacing:2px;">WEAK SIGNAL ON CH ${ch.num} (${ch.name})<br/>PRESS CH ▲ OR ▼ TO SURF</div>`;
     setOSD(`CH ${ch.num}`, `${ch.name} • NO SIGNAL`);
     setStatus(`NO SIGNAL ► CH ${ch.num} ${ch.name}`);
     return;
   }
 
-  let unplayed = streams.filter(s => !playedClips.has(s.url));
-  if (!unplayed.length) {
-    streams.forEach(s => playedClips.delete(s.url));
-    unplayed = streams;
-  }
-  const slot = unplayed[Math.floor(Math.random() * unplayed.length)];
-  playedClips.add(slot.url);
+  /* Synchronized global broadcast slot across all devices (15-min live blocks, no repeats) */
+  const epochSec = Math.floor(Date.now() / 1000);
+  const blockNumber = Math.floor(epochSec / 900) + stepOffset;
+  const chSeed = parseInt(ch.num, 10) * 7;
+  const slotIndex = (((blockNumber + chSeed) % streams.length) + streams.length) % streams.length;
+  const slot = streams[slotIndex];
 
   stage.innerHTML = '';
   const video = document.createElement('video');
@@ -215,21 +232,22 @@ async function tuneTV(index) {
 
   video.addEventListener('loadedmetadata', () => {
     if (myTicket !== tuneTicket) return;
-    if (video.duration && isFinite(video.duration) && video.duration > 30) {
-      video.currentTime = Math.random() * (video.duration * 0.75);
+    if (video.duration && isFinite(video.duration) && video.duration > 15) {
+      const liveElapsed = epochSec % 900;
+      video.currentTime = liveElapsed % Math.floor(video.duration);
     }
     video.play().catch(() => {});
   });
 
   video.addEventListener('ended', () => {
     if (myTicket === tuneTicket && currentMode === 'TV') {
-      tuneTV(tvIndex);
+      tuneTV(tvIndex, stepOffset + 1);
     }
   });
 
   video.addEventListener('error', () => {
     if (myTicket === tuneTicket && currentMode === 'TV') {
-      tuneTV(tvIndex);
+      tuneTV(tvIndex, stepOffset + 1);
     }
   });
 
@@ -257,7 +275,7 @@ function detectCore(fileName) {
   return 'snes';
 }
 /* =========================================================
-   Libretro Box Art Fetcher & IndexedDB Cartridge Storage
+   Libretro Box Art Fetcher, IndexedDB & Keypad / Grid UI
    ========================================================= */
 
 function cleanTitle(fileName) {
@@ -344,9 +362,6 @@ async function deleteGameFromDB(name) {
     tx.onerror = () => reject(tx.error);
   });
 }
-/* =========================================================
-   Keypad, Cartridge Grid, Static Surf & Mode Switching
-   ========================================================= */
 
 async function renderKeypad() {
   const grid = document.getElementById('keypad-grid');
@@ -473,7 +488,7 @@ async function updateSurf(dir) {
   surfIndex = (surfIndex + dir + games.length) % games.length;
   const g = games[surfIndex];
   const chNum = String(surfIndex + 1).padStart(2, '0');
-  flashStatic(180);
+  flashStatic(240);
 
   const card = document.getElementById('surf-card');
   card.innerHTML = `
@@ -514,9 +529,10 @@ function launchGame(game, chNum) {
 
   const romUrl = URL.createObjectURL(game.blob);
   const biosUrl = biosMap[game.core] ? URL.createObjectURL(biosMap[game.core]) : null;
-  const cdnBase = 'https://jsdelivr.net';
+  const cdnHost = 'cdn.' + 'jsdelivr.net';
+  const cdnBase = 'https://' + cdnHost + '/gh/EmulatorJS/EmulatorJS@latest/data/';
   const crtVal = document.getElementById('select-crt').value;
-  const shader = crtVal === 'SCANLINES' ? 'crt-geom.glslp' : crtVal === 'APERTURE' ? 'crt-aperture.glslp' : '';
+  const shader = crtVal === 'SMOOTH' ? '2xbrz.glslp' : crtVal === 'SCANLINES' ? 'crt-geom.glslp' : crtVal === 'APERTURE' ? 'crt-aperture.glslp' : '';
 
   const doc = iframe.contentWindow.document;
   doc.open();
@@ -656,8 +672,8 @@ document.getElementById('btn-static-surf').onclick = async () => {
 document.getElementById('btn-toggle-static').onclick = e => {
   staticEnabled = !staticEnabled;
   e.target.textContent = staticEnabled ? 'STATIC: ON' : 'STATIC: OFF';
-  const noise = document.getElementById('static-noise');
-  if (noise && !staticEnabled) noise.classList.remove('active');
+  const c = document.getElementById('static-canvas');
+  if (c) c.style.opacity = staticEnabled ? '0.15' : '0';
 };
 
 document.getElementById('select-crt').onchange = e => {
